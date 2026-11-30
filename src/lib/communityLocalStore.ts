@@ -28,6 +28,8 @@ export const useCommunityStore = create<CommunityState>()((set) => ({
             ...draft,
             id,
             author: ME,
+            isMine: true,
+            tags: [],
             createdAt: new Date().toISOString(),
             viewCount: 0,
             likeCount: 0,
