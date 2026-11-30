@@ -7,7 +7,6 @@ import { useCommunityStore } from '@/lib/communityLocalStore';
 import { openPost } from '@/lib/protected/community/navigation';
 import type { BoardId, FeedTab, Post } from '@/types/community/community.type';
 
-import BoardSheet from './BoardSheet';
 import CategoryList from './CategoryList';
 import CommunityHeader from './CommunityHeader';
 import CommunityLayout from './CommunityLayout';
@@ -38,7 +37,6 @@ export default function CommunityPage() {
     const join = useCommunityStore((state) => state.join);
     const [tab, setTab] = useState<FeedTab>('all');
     const [boardId, setBoardId] = useState<BoardId>('all');
-    const [filterOpen, setFilterOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const scrollRef = useRef<ScrollViewInstance>(null);
 
@@ -66,7 +64,7 @@ export default function CommunityPage() {
         <CommunityLayout>
             <CommunityHeader title="커뮤니티" showSearch />
             <SortTabs value={tab} onChange={changeTab} />
-            <CategoryList selectedId={boardId} onSelect={setBoardId} onOpenFilter={() => setFilterOpen(true)} />
+            <CategoryList selectedId={boardId} onSelect={setBoardId} />
 
             <View className="flex-1">
                 <ScrollView
@@ -133,12 +131,6 @@ export default function CommunityPage() {
             </View>
 
             <CommunityTabBar />
-            <BoardSheet
-                visible={filterOpen}
-                selectedId={boardId}
-                onSelect={setBoardId}
-                onClose={() => setFilterOpen(false)}
-            />
         </CommunityLayout>
     );
 }

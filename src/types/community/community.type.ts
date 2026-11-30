@@ -26,6 +26,10 @@ export interface PostMedia {
 export interface Poll {
     options: string[];
     multiple: boolean;
+    /** 항목별 득표수. options 와 같은 순서이며, 없으면 0표입니다. */
+    votes?: number[];
+    /** 투표에 참여한 인원. 중복 선택이면 득표수의 합과 다를 수 있습니다. */
+    voterCount?: number;
 }
 
 export interface PostComment {
@@ -52,13 +56,13 @@ export interface Post {
     media: PostMedia[];
     tags: string[];
     comments: PostComment[];
-    membersOnly: boolean;
     poll?: Poll;
     place?: string;
-    link?: string;
+    /** 현재 사용자가 작성한 글 */
+    isMine?: boolean;
 }
 
 export type NewPost = Pick<
     Post,
-    'boardId' | 'prefix' | 'title' | 'body' | 'media' | 'tags' | 'membersOnly' | 'poll' | 'place' | 'link'
+    'boardId' | 'prefix' | 'title' | 'body' | 'media' | 'poll' | 'place'
 >;

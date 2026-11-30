@@ -14,7 +14,7 @@ interface TextPromptSheetProps {
     onClose: () => void;
 }
 
-/** 링크, 장소처럼 한 줄을 입력받는 시트. 열 때마다 새로 마운트해서 사용합니다. */
+/** 장소처럼 한 줄을 입력받는 시트. 열 때마다 새로 마운트해서 사용합니다. */
 export default function TextPromptSheet({ title, placeholder, initialValue = '', onSubmit, onClose }: TextPromptSheetProps) {
     const [value, setValue] = useState(initialValue);
     const canSubmit = value.trim().length > 0;

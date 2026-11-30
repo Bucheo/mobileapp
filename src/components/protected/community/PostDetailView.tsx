@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { getBoard } from '@/constants/protected/community/feed';
 import { useCommunityStore } from '@/lib/communityLocalStore';
@@ -15,13 +15,8 @@ import CommunityLikeButton from './CommunityLikeButton';
 import EncouragementBanner from './EncouragementBanner';
 import PostMediaCarousel from './PostMediaCarousel';
 import PostPoll from './PostPoll';
+import PostPollResult from './PostPollResult';
 import PostTag from './PostTag';
-import { showToast } from './Toast';
-
-const openLink = (link: string) => {
-    const url = /^https?:\/\//i.test(link) ? link : `https://${link}`;
-    Linking.openURL(url).catch(() => showToast('링크를 열 수 없어요.'));
-};
 
 export default function PostDetailView({ postId }: { postId: string }) {
     const post = useCommunityStore((state) => state.posts.find((item) => item.id === postId));
@@ -83,18 +78,12 @@ export default function PostDetailView({ postId }: { postId: string }) {
                 <View className="gap-[18px] border-b border-line pb-[19px] pt-[17px]">
                     {post.media.length > 0 && <PostMediaCarousel media={post.media} />}
                     <Text className="px-[16px] font-pretendard text-[15px] leading-[22px] text-body">{post.body}</Text>
-                    {(post.poll || post.place || post.link) && (
+                    {(post.poll || post.place) && (
                         <View className="gap-[10px] px-[16px]">
-                            {post.poll && <PostPoll poll={post.poll} />}
+                            {post.poll &&
+                                (post.isMine ? <PostPollResult poll={post.poll} /> : <PostPoll poll={post.poll} />)}
                             {post.place && (
                                 <Text className="font-pretendard text-[13px] text-body">📍 {post.place}</Text>
-                            )}
-                            {post.link && (
-                                <Pressable accessibilityRole="link" onPress={() => openLink(post.link ?? '')}>
-                                    <Text className="font-pretendard text-[13px] text-brand-deep underline">
-                                        🔗 {post.link}
-                                    </Text>
-                                </Pressable>
                             )}
                         </View>
                     )}

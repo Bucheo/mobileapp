@@ -9,12 +9,10 @@ interface PostAttachmentsProps {
     media: PostMedia[];
     poll?: Poll;
     place?: string;
-    link?: string;
     onRemoveMedia: (id: string) => void;
     onEditPoll: () => void;
     onRemovePoll: () => void;
     onRemovePlace: () => void;
-    onRemoveLink: () => void;
 }
 
 function AttachmentChip({ label, onPress, onRemove }: { label: string; onPress?: () => void; onRemove: () => void }) {
@@ -37,21 +35,19 @@ function AttachmentChip({ label, onPress, onRemove }: { label: string; onPress?:
     );
 }
 
-/** 작성 중인 글에 첨부한 사진·동영상·투표·장소·링크 */
+/** 작성 중인 글에 첨부한 사진·동영상·투표·장소 */
 export default function PostAttachments({
     media,
     poll,
     place,
-    link,
     onRemoveMedia,
     onEditPoll,
     onRemovePoll,
     onRemovePlace,
-    onRemoveLink,
 }: PostAttachmentsProps) {
     const photos = media.filter((item) => item.type === 'image');
     const videos = media.filter((item) => item.type === 'video');
-    const hasChips = videos.length > 0 || poll || place || link;
+    const hasChips = videos.length > 0 || poll || place;
 
     return (
         <>
@@ -72,7 +68,6 @@ export default function PostAttachments({
                         />
                     )}
                     {place && <AttachmentChip label={`📍 ${place}`} onRemove={onRemovePlace} />}
-                    {link && <AttachmentChip label={`🔗 ${link}`} onRemove={onRemoveLink} />}
                 </View>
             )}
 
