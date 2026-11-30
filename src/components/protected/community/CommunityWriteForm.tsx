@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { getBoard, MAX_PHOTOS, POST_PREFIXES, STICKERS } from '@/constants/protected/community/feed';
 import { useCommunityStore } from '@/lib/communityLocalStore';
