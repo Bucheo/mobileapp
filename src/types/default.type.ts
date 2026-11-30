@@ -1,3 +1,3 @@
-interface DefaultType {
+export interface DefaultType {
     id: number;
 }

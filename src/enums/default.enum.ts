@@ -1,3 +1,3 @@
-enum DefaultEnum {
+export enum DefaultEnum {
     DEFAULT = "DEFAULT"
 }

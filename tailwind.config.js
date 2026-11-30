@@ -9,6 +9,8 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
+      // 디자인 토큰 색상
+      colors: require('./src/styles/tokens').colors,
       // 커스텀 폰트 패밀리 (src/constants/fonts.ts 에서 useFonts 로 로드한 이름과 일치해야 함)
       fontFamily: {
         'pretendard-thin': ['Pretendard-Thin'],

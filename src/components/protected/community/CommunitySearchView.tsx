@@ -1,0 +1,108 @@
+import { Feather } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+import { BRAND_RANKS, POPULAR_KEYWORDS } from '@/constants/protected/community/feed';
+import { useCommunityStore } from '@/lib/communityLocalStore';
+import { backToFeed } from '@/lib/protected/community/navigation';
+import { colors } from '@/styles/tokens';
+import type { Post } from '@/types/community/community.type';
+
+import CommunityLayout from './CommunityLayout';
+import IconButton from './IconButton';
+import PostList from './PostList';
+import PostSearchInput from './PostSearchInput';
+import ProductRankItem from './ProductRankItem';
+import SearchPromoCard from './SearchPromoCard';
+import { showComingSoon } from './Toast';
+
+/** 띄어쓰기 차이("임신28주" / "임신 28주")는 무시하고 비교합니다. */
+const normalize = (text: string) => text.replace(/\s/g, '').toLowerCase();
+
+const matches = (post: Post, keyword: string) =>
+    normalize([post.title, post.body, ...post.tags].join(' ')).includes(normalize(keyword));
+
+const SECTION_TITLE = 'font-pretendard-bold text-[18px] leading-[24px] text-ink';
+
+export default function CommunitySearchView() {
+    const posts = useCommunityStore((state) => state.posts);
+    const [text, setText] = useState('');
+    const [keyword, setKeyword] = useState('');
+
+    const search = (next: string) => {
+        setText(next);
+        setKeyword(next.trim());
+    };
+
+    const results = keyword ? posts.filter((post) => matches(post, keyword)) : [];
+    const half = Math.ceil(BRAND_RANKS.length / 2);
+    const columns = [BRAND_RANKS.slice(0, half), BRAND_RANKS.slice(half)];
+
+    return (
+        <CommunityLayout>
+            <View className="flex-row items-center pb-[8px] pl-[10px] pr-[13px] pt-[8px]">
+                <IconButton label="뒤로 가기" onPress={backToFeed} className="mr-[11px]">
+                    <Feather name="arrow-left" size={20} color={colors.body} />
+                </IconButton>
+                <PostSearchInput
+                    value={text}
+                    onChange={(next) => {
+                        setText(next);
+                        if (!next) setKeyword('');
+                    }}
+                    onSubmit={() => search(text)}
+                    onClear={() => search('')}
+                />
+            </View>
+
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
+                {keyword ? (
+                    <View className="pt-[12px]">
+                        <Text className="px-[16px] pb-[6px] font-pretendard text-[12px] text-muted">
+                            ‘{keyword}’ 검색 결과 {results.length}개
+                        </Text>
+                        <PostList posts={results} emptyMessage="검색 결과가 없어요." />
+                    </View>
+                ) : (
+                    <View className="px-[16px] pt-[16px]">
+                        <Text accessibilityRole="header" className={SECTION_TITLE}>
+                            예비맘 인기 검색어
+                        </Text>
+                        <View className="mt-[12px] flex-row flex-wrap gap-x-[10px] gap-y-[9px]">
+                            {POPULAR_KEYWORDS.map((item) => (
+                                <Pressable
+                                    key={item}
+                                    accessibilityRole="button"
+                                    onPress={() => search(item)}
+                                    className="h-[37px] justify-center rounded-full bg-mint px-[14px] active:opacity-70"
+                                >
+                                    <Text className="font-pretendard-bold text-[13px] text-brand-deep">{item}</Text>
+                                </Pressable>
+                            ))}
+                        </View>
+
+                        <Text accessibilityRole="header" className={`${SECTION_TITLE} mt-[28px]`}>
+                            지금 인기 있는 기획전
+                        </Text>
+                        <View className="mt-[11px]">
+                            <SearchPromoCard onPress={showComingSoon} />
+                        </View>
+
+                        <Text accessibilityRole="header" className={`${SECTION_TITLE} mt-[30px]`}>
+                            많이 찾는 브랜드 TOP 10
+                        </Text>
+                        <View className="mt-[5px] flex-row gap-[18px]">
+                            {columns.map((column) => (
+                                <View key={column[0].rank} className="flex-1">
+                                    {column.map((brand) => (
+                                        <ProductRankItem key={brand.rank} {...brand} onPress={showComingSoon} />
+                                    ))}
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+                )}
+            </ScrollView>
+        </CommunityLayout>
+    );
+}
