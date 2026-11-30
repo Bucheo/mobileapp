@@ -13,7 +13,7 @@ import CommunityHeader from './CommunityHeader';
 import CommunityLayout from './CommunityLayout';
 import CommunityLikeButton from './CommunityLikeButton';
 import EncouragementBanner from './EncouragementBanner';
-import PostMediaCarousel from './PostMediaCarousel';
+import PostContent from './PostContent';
 import PostPoll from './PostPoll';
 import PostPollResult from './PostPollResult';
 import PostTag from './PostTag';
@@ -76,8 +76,7 @@ export default function PostDetailView({ postId }: { postId: string }) {
                 </View>
 
                 <View className="gap-[18px] border-b border-line pb-[19px] pt-[17px]">
-                    {post.media.length > 0 && <PostMediaCarousel media={post.media} />}
-                    <Text className="px-[16px] font-pretendard text-[15px] leading-[22px] text-body">{post.body}</Text>
+                    <PostContent post={post} />
                     {(post.poll || post.place) && (
                         <View className="gap-[10px] px-[16px]">
                             {post.poll &&
