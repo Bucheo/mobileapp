@@ -23,16 +23,23 @@ export function createKakaoMapHtml(jsKey: string): string {
         }
 
         .hospital-pin {
-            width: 30px;
-            height: 30px;
+            display: block;
+            width: 44px;
+            height: 54px;
+            margin: 0;
             padding: 0;
-            border: 3px solid ${colors.surface};
-            border-radius: 50%;
-            color: ${colors.surface};
-            font-size: 18px;
-            font-weight: bold;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            border: 0;
+            background: transparent;
             cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .hospital-pin svg {
+            display: block;
+            width: 44px;
+            height: 54px;
+            overflow: visible;
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
         }
 
         #map.error {
@@ -115,8 +122,13 @@ export function createKakaoMapHtml(jsKey: string): string {
 
                 button.type = "button";
                 button.className = "hospital-pin";
-                button.textContent = "+";
-                button.style.backgroundColor = getPinColor(facility);
+                button.style.color = getPinColor(facility);
+                button.innerHTML =
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="54" viewBox="0 0 44 54" aria-hidden="true">' +
+                    '<path d="M22 2C11.5 2 3 10.5 3 21c0 13 19 30 19 30s19-17 19-30C41 10.5 32.5 2 22 2Z" fill="currentColor" stroke="${colors.surface}" stroke-width="3" />' +
+                    '<circle cx="22" cy="21" r="10" fill="${colors.surface}" />' +
+                    '<path d="M22 15v12M16 21h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />' +
+                    '</svg>';
                 button.setAttribute("aria-label", facility.name);
                 button.title = facility.name;
 
@@ -134,6 +146,7 @@ export function createKakaoMapHtml(jsKey: string): string {
                     position: position,
                     content: button,
                     clickable: true,
+                    xAnchor: 0.5,
                     yAnchor: 1
                 });
 
@@ -160,6 +173,63 @@ export function createKakaoMapHtml(jsKey: string): string {
             facilities = nextFacilities;
 
             renderVisiblePins();
+        };
+
+        let locationMarker = null;
+
+        window.zoomMap = function (direction) {
+            if (!map) return;
+
+            const nextLevel = Math.max(
+                1,
+                Math.min(14, map.getLevel() + direction)
+            );
+
+            map.setLevel(nextLevel);
+        };
+
+        window.updateMyLocation = function (
+            latitude,
+            longitude,
+            moveCenter
+        ) {
+            if (!map) return;
+
+            const position = new kakao.maps.LatLng(
+                latitude,
+                longitude
+            );
+
+            if (!locationMarker) {
+                const dot = document.createElement("div");
+
+                Object.assign(dot.style, {
+                    width: "16px",
+                    height: "16px",
+                    borderRadius: "50%",
+                    backgroundColor: "${colors["map-nestep"]}",
+                    border: "3px solid ${colors.surface}",
+                    boxShadow: "0 0 0 5px rgba(60, 121, 200, 0.18)"
+                });
+
+                locationMarker = new kakao.maps.CustomOverlay({
+                    position: position,
+                    content: dot,
+                    xAnchor: 0.5,
+                    yAnchor: 0.5,
+                    zIndex: 10
+                });
+
+                locationMarker.setMap(map);
+            } else {
+                locationMarker.setPosition(position);
+            }
+
+            // 평소 위치 갱신은 점만 움직입니다.
+            if (moveCenter) {
+                map.setLevel(4);
+                map.panTo(position);
+            }
         };
 
         const sdk = document.createElement("script");

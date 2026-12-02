@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
+import { Linking, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 
@@ -10,6 +10,9 @@ import {
 import AppHeader from "@/components/common/AppHeader";
 import BottomNavigation from "@/components/common/BottomNavigation";
 import FilterChip from "@/components/common/FilterChip";
+import FacilityDetailsCard from "@/components/protected/facilities/FacilityDetailsCard";
+import EmergencyNotice from "@/components/protected/facilities/EmergencyNotice";
+import HelpBanner from "@/components/protected/facilities/HelpBanner";
 import KakaoMap from "@/components/protected/facilities/KakaoMap";
 import { mergeMapFacilities } from "@/lib/facilities";
 import { colors } from "@/styles/tokens";
@@ -148,77 +151,26 @@ export default function FacilitiesScreen() {
                     )}
 
                     {selected ? (
-                        <View
-                            style={{
-                                padding: 20,
-                                gap: 12,
-                                borderRadius: 16,
-                                backgroundColor: colors.surface,
-                            borderWidth: 1,
-                            borderColor: colors["line-strong"],
-                            }}>
-                            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.ink }}>
-                                {selected.name}
-                            </Text>
-
-                            <Text style={{ color: colors.body }}>{selected.address}</Text>
-
-                            <Text style={{ color: colors["brand-deep"] }}>
-                                {[
-                                    selected.isDeliveryHospital
-                                        ? "분만 가능"
-                                        : null,
-                                    selected.hasNestepDoctor
-                                        ? "NESTEP 의료진 소속"
-                                        : null,
-                                ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                            </Text>
-
-                            {selected.phone ? (
-                                <Pressable
-                                    accessibilityRole="button"
-                                    onPress={() =>
-                                        openLink(`tel:${selected.phone}`)
-                                    }>
-                                    <Text style={{ color: colors["brand-deep"] }}>
-                                        전화: {selected.phone}
-                                    </Text>
-                                </Pressable>
-                            ) : (
-                                <Text style={{ color: colors.muted }}>등록된 전화번호가 없습니다.</Text>
-                            )}
-
-                            <Pressable
-                                accessibilityRole="button"
-                                onPress={() =>
-                                    openLink(
-                                        "https://map.kakao.com/link/to/" +
-                                            encodeURIComponent(selected.name) +
-                                            "," +
-                                            selected.latitude +
-                                            "," +
-                                            selected.longitude,
-                                    )
-                                }>
-                                <Text style={{ color: colors["brand-deep"] }}>길찾기</Text>
-                            </Pressable>
-                        </View>
+                        <FacilityDetailsCard
+                            facility={selected}
+                            onClose={() => setSelectedId(null)}
+                            onOpenLink={openLink}
+                        />
                     ) : (
-                        <Text style={{ color: colors.muted }}>
-                            지도에서 병원 핀을 선택해 주세요.
-                        </Text>
+                        <View className="items-center gap-2 rounded-2xl border border-line-strong bg-surface px-5 py-6">
+                            <Text className="font-pretendard-bold text-[14px] text-ink">
+                                지도에서 병원을 선택해 주세요
+                            </Text>
+                            <Text className="text-center font-pretendard text-[12px] leading-5 text-muted">
+                                병원 위치와 연락처를 확인할 수 있어요.
+                            </Text>
+                        </View>
                     )}
 
-                    <Text style={{ color: colors.danger }}>
-                        응급 상황에는 119에 연락하세요.
-                    </Text>
-
-                    <Text style={{ color: colors.muted }}>
-                        방문 전 병원에 진료 시간과 분만 가능 여부를 확인해 주세요.
-                    </Text>
+                    <EmergencyNotice />
                 </View>
+
+                <HelpBanner />
             </ScrollView>
             <BottomNavigation />
         </SafeAreaView>
