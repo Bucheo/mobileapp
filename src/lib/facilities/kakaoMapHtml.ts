@@ -1,3 +1,5 @@
+import { colors } from "@/styles/tokens";
+
 export function createKakaoMapHtml(jsKey: string): string {
     const encodedKey = encodeURIComponent(jsKey);
 
@@ -17,15 +19,16 @@ export function createKakaoMapHtml(jsKey: string): string {
             height: 100%;
             margin: 0;
             padding: 0;
+            background-color: ${colors.surface};
         }
 
         .hospital-pin {
             width: 30px;
             height: 30px;
             padding: 0;
-            border: 3px solid white;
+            border: 3px solid ${colors.surface};
             border-radius: 50%;
-            color: white;
+            color: ${colors.surface};
             font-size: 18px;
             font-weight: bold;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
@@ -38,8 +41,8 @@ export function createKakaoMapHtml(jsKey: string): string {
             align-items: center;
             justify-content: center;
             padding: 20px;
-            background: #DDE8EB;
-            color: #425D69;
+            background: ${colors.surface};
+            color: ${colors.body};
             font-family: sans-serif;
             text-align: center;
         }
@@ -81,12 +84,12 @@ export function createKakaoMapHtml(jsKey: string): string {
                 facility.isDeliveryHospital &&
                 facility.hasNestepDoctor
             ) {
-                return "#907EFF";
+                return "${colors["map-both"]}";
             }
 
             return facility.hasNestepDoctor
-                ? "#3C79C8"
-                : "#00A98F";
+                ? "${colors["map-nestep"]}"
+                : "${colors["map-delivery"]}";
         }
 
         function renderVisiblePins() {
@@ -119,6 +122,7 @@ export function createKakaoMapHtml(jsKey: string): string {
 
                 button.addEventListener("click", function (event) {
                     event.stopPropagation();
+                    kakao.maps.event.preventMap();
 
                     sendMessage({
                         type: "select",
@@ -129,6 +133,7 @@ export function createKakaoMapHtml(jsKey: string): string {
                 const overlay = new kakao.maps.CustomOverlay({
                     position: position,
                     content: button,
+                    clickable: true,
                     yAnchor: 1
                 });
 
@@ -188,6 +193,11 @@ export function createKakaoMapHtml(jsKey: string): string {
                         "idle",
                         renderVisiblePins
                     );
+
+                    // 카카오 지도 click은 드래그가 아닌 빈 곳 탭에서만 발생합니다.
+                    kakao.maps.event.addListener(map, "click", function () {
+                        sendMessage({ type: "deselect" });
+                    });
 
                     sendMessage({ type: "ready" });
                 } catch (error) {

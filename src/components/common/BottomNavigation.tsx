@@ -65,7 +65,7 @@ export default function BottomNavigation({
 
     return (
         <View
-            className="flex-row border-t border-line-strong bg-white px-[7px] pt-[8px]"
+            className="flex-row border-t border-line-strong bg-surface px-[7px] pt-[8px]"
             style={{ height: 64 + bottomSpace, flexShrink: 0 }}
         >
             {items.map((item) => {

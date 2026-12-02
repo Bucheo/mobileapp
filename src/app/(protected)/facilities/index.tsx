@@ -11,6 +11,7 @@ import AppHeader from "@/components/common/AppHeader";
 import BottomNavigation from "@/components/common/BottomNavigation";
 import KakaoMap from "@/components/protected/facilities/KakaoMap";
 import { mergeMapFacilities } from "@/lib/facilities";
+import { colors } from "@/styles/tokens";
 import type { FacilityFilter } from "@/types/facilities/facilities.type";
 
 const FILTERS: { value: FacilityFilter; label: string }[] = [
@@ -20,6 +21,7 @@ const FILTERS: { value: FacilityFilter; label: string }[] = [
 ];
 
 export default function FacilitiesScreen() {
+    const [mapInteracting, setMapInteracting] = useState(false);
     const [filter, setFilter] = useState<FacilityFilter>("all");
     const [selectedId, setSelectedId] = useState<number | null>(null);
 
@@ -74,12 +76,17 @@ export default function FacilitiesScreen() {
     }
 
     return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: "#F4F7F8" }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
             <AppHeader title="주변 의료기관" />
-            <View style={{ flex: 1 }}>
+            <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ padding: 16, gap: 16 }}
+                scrollEnabled={!mapInteracting}
+                canCancelContentTouches={false}
+                keyboardShouldPersistTaps="handled"
+            >
                 <View style={{ gap: 8 }}>
-
-                    <Text style={{ color: "#607783" }}>
+                    <Text style={{ color: colors.muted }}>
                         지도에서 의료기관을 선택해 정보를 확인하세요.
                     </Text>
                 </View>
@@ -106,11 +113,13 @@ export default function FacilitiesScreen() {
                                     paddingHorizontal: 14,
                                     paddingVertical: 10,
                                     borderRadius: 20,
-                                    backgroundColor: active ? "#148E8B" : "#FFFFFF",
+                                    backgroundColor: active ? colors["mint-soft"] : colors.surface,
+                                    borderWidth: 1,
+                                    borderColor: active ? colors.brand : colors.outline,
                                 }}>
                                 <Text
                                     style={{
-                                        color: active ? "#FFFFFF" : "#425D69",
+                                        color: active ? colors["brand-deep"] : colors.body,
                                     }}>
                                     {item.label}
                                 </Text>
@@ -119,33 +128,38 @@ export default function FacilitiesScreen() {
                     })}
                 </View>
 
-                <Text style={{ color: "#607783", fontSize: 12 }}>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>
                     초록: 분만 가능 · 파랑: NESTEP · 보라: 두 조건 모두
                 </Text>
 
                 <View
                     style={{
                         height: 350,
-                        flexShrink: 1,
+                        flexShrink: 0,
+                        width: "100%",
                         borderRadius: 16,
                         overflow: "hidden",
-                        backgroundColor: "#DDE8EB",
+                        backgroundColor: colors.surface,
                     }}>
-                    <KakaoMap facilities={facilities} onSelect={setSelectedId} />
+                    <KakaoMap
+                        facilities={facilities}
+                        onSelect={setSelectedId}
+                        onInteractionChange={setMapInteracting}
+                    />
                 </View>
-                <ScrollView contentContainerStyle={{ padding: 20, gap: 20 }}>
+                <View style={{ gap: 16 }}>
                     {(hospitalsQuery.isPending || nestepQuery.isPending) && (
-                        <Text>의료기관 정보를 불러오는 중입니다.</Text>
+                        <Text style={{ color: colors.body }}>의료기관 정보를 불러오는 중입니다.</Text>
                     )}
 
                     {hospitalsQuery.isError && (
-                        <Text style={{ color: "#BA4438" }}>
+                        <Text style={{ color: colors.danger }}>
                             분만 가능 병원 조회: {hospitalsQuery.error.message}
                         </Text>
                     )}
 
                     {nestepQuery.isError && (
-                        <Text style={{ color: "#BA4438" }}>
+                        <Text style={{ color: colors.danger }}>
                             의료진 소속 병원 조회: {nestepQuery.error.message}
                         </Text>
                     )}
@@ -156,15 +170,17 @@ export default function FacilitiesScreen() {
                                 padding: 20,
                                 gap: 12,
                                 borderRadius: 16,
-                                backgroundColor: "#FFFFFF",
+                                backgroundColor: colors.surface,
+                            borderWidth: 1,
+                            borderColor: colors["line-strong"],
                             }}>
-                            <Text style={{ fontSize: 18, fontWeight: "700" }}>
+                            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.ink }}>
                                 {selected.name}
                             </Text>
 
-                            <Text>{selected.address}</Text>
+                            <Text style={{ color: colors.body }}>{selected.address}</Text>
 
-                            <Text style={{ color: "#148E8B" }}>
+                            <Text style={{ color: colors["brand-deep"] }}>
                                 {[
                                     selected.isDeliveryHospital
                                         ? "분만 가능"
@@ -183,12 +199,12 @@ export default function FacilitiesScreen() {
                                     onPress={() =>
                                         openLink(`tel:${selected.phone}`)
                                     }>
-                                    <Text style={{ color: "#148E8B" }}>
+                                    <Text style={{ color: colors["brand-deep"] }}>
                                         전화: {selected.phone}
                                     </Text>
                                 </Pressable>
                             ) : (
-                                <Text>등록된 전화번호가 없습니다.</Text>
+                                <Text style={{ color: colors.muted }}>등록된 전화번호가 없습니다.</Text>
                             )}
 
                             <Pressable
@@ -203,24 +219,24 @@ export default function FacilitiesScreen() {
                                             selected.longitude,
                                     )
                                 }>
-                                <Text style={{ color: "#148E8B" }}>길찾기</Text>
+                                <Text style={{ color: colors["brand-deep"] }}>길찾기</Text>
                             </Pressable>
                         </View>
                     ) : (
-                        <Text style={{ color: "#607783" }}>
+                        <Text style={{ color: colors.muted }}>
                             지도에서 병원 핀을 선택해 주세요.
                         </Text>
                     )}
 
-                    <Text style={{ color: "#BA4438" }}>
+                    <Text style={{ color: colors.danger }}>
                         응급 상황에는 119에 연락하세요.
                     </Text>
 
-                    <Text style={{ color: "#607783" }}>
+                    <Text style={{ color: colors.muted }}>
                         방문 전 병원에 진료 시간과 분만 가능 여부를 확인해 주세요.
                     </Text>
-                </ScrollView>
-            </View>
+                </View>
+            </ScrollView>
             <BottomNavigation />
         </SafeAreaView>
     );

@@ -20,7 +20,7 @@ export default function CommunityLayout({ children }: { children: ReactNode }) {
                 style={{ flex: 1, width: '100%', maxWidth: layout.maxWidth }}
             >
                 <View
-                    className="flex-1 overflow-hidden bg-white web:border-x web:border-line-strong"
+                    className="flex-1 overflow-hidden bg-surface web:border-x web:border-line-strong"
                     style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
                 >
                     {children}

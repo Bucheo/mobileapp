@@ -26,7 +26,7 @@ export default function AppHeader({
     }
 
     return (
-        <View className="h-[56px] flex-row items-center border-b border-line-strong bg-white px-[8px]">
+        <View className="h-[56px] flex-row items-center border-b border-line-strong bg-surface px-[8px]">
             <View className="w-[32px] items-center">
                 {showBack && (
                     <Pressable
