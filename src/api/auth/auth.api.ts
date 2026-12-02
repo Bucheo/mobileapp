@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+import { isRunningInExpoGo } from 'expo';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -35,6 +37,19 @@ const exchangeLoginCodeApi = async (loginCode: string): Promise<AppTokenDTO> => 
 };
 
 /**
+ * 로그인 후 앱으로 돌아올 주소를 만듭니다.
+ * Expo Go 는 app.json 의 scheme(workspace://)을 열 수 없는데 Linking.createURL 은 그 scheme 을 돌려주므로,
+ * Expo Go 에서는 개발 서버 주소로 exp:// 주소를 직접 만듭니다. (개발 빌드/배포 앱은 workspace:// 사용)
+ */
+const getAppRedirectUrl = () => {
+    const hostUri = Constants.expoConfig?.hostUri;
+    if (isRunningInExpoGo() && hostUri) {
+        return `exp://${hostUri}/--/`;
+    }
+    return Linking.createURL('/');
+};
+
+/**
  * 인앱 브라우저로 소셜 로그인을 진행합니다.
  * 백엔드 콜백이 앱 주소(redirectUrl)로 돌아오면 브라우저가 닫히고 결과 URL의 쿼리로 분기합니다.
  * - ?login_code=...    기존 회원 → 토큰 교환 후 저장
@@ -44,7 +59,7 @@ const exchangeLoginCodeApi = async (loginCode: string): Promise<AppTokenDTO> => 
 export const socialLoginApi = async (provider: SocialProvider): Promise<SocialLoginResult> => {
     if (!BACKEND_URL) throw new Error('EXPO_PUBLIC_BACKEND_URL 환경 변수가 설정되지 않았습니다.');
 
-    const redirectUrl = Linking.createURL('/');
+    const redirectUrl = getAppRedirectUrl();
     const result = await WebBrowser.openAuthSessionAsync(getSocialLoginUrl(provider, redirectUrl), redirectUrl);
     if (result.type !== 'success') return { type: 'cancel' };
 
