@@ -91,7 +91,8 @@
       ],
       "expo-video",
       "expo-web-browser",
-      "expo-asset"
+      "expo-asset",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -102,6 +103,6 @@
         "projectId": "556dab4c-87cc-47a5-96a9-019035b66b7e"
       }
     },
-    "owner": "kdt-pjh"
+    "owner": "nestep-team"
   }
 }
