@@ -9,6 +9,7 @@ import {
 } from "@/api/facilities/facilities.api";
 import AppHeader from "@/components/common/AppHeader";
 import BottomNavigation from "@/components/common/BottomNavigation";
+import FilterChip from "@/components/common/FilterChip";
 import KakaoMap from "@/components/protected/facilities/KakaoMap";
 import { mergeMapFacilities } from "@/lib/facilities";
 import { colors } from "@/styles/tokens";
@@ -97,35 +98,17 @@ export default function FacilitiesScreen() {
                         flexWrap: "wrap",
                         gap: 8,
                     }}>
-                    {FILTERS.map((item) => {
-                        const active = filter === item.value;
-
-                        return (
-                            <Pressable
-                                key={item.value}
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: active }}
-                                onPress={() => {
-                                    setFilter(item.value);
-                                    setSelectedId(null);
-                                }}
-                                style={{
-                                    paddingHorizontal: 14,
-                                    paddingVertical: 10,
-                                    borderRadius: 20,
-                                    backgroundColor: active ? colors["mint-soft"] : colors.surface,
-                                    borderWidth: 1,
-                                    borderColor: active ? colors.brand : colors.outline,
-                                }}>
-                                <Text
-                                    style={{
-                                        color: active ? colors["brand-deep"] : colors.body,
-                                    }}>
-                                    {item.label}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
+                    {FILTERS.map((item) => (
+                        <FilterChip
+                            key={item.value}
+                            label={item.label}
+                            selected={filter === item.value}
+                            onPress={() => {
+                                setFilter(item.value);
+                                setSelectedId(null);
+                            }}
+                        />
+                    ))}
                 </View>
 
                 <Text style={{ color: colors.muted, fontSize: 12 }}>
