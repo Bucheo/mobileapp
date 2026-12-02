@@ -27,7 +27,7 @@ export default function CommunityPostCard({ post, likeCount }: { post: Post; lik
                 </View>
                 <View className="flex-row items-center gap-[4px]">
                     <Ionicons name="chatbox-ellipses-outline" size={12} color={colors.faint} />
-                    <Text className="font-pretendard text-[11px] text-faint">{post.comments.length}</Text>
+                    <Text className="font-pretendard text-[11px] text-faint">{post.commentCount ?? post.comments.length}</Text>
                 </View>
             </View>
         </Pressable>

@@ -20,6 +20,7 @@ export default function PostPoll({ poll }: { poll: Poll }) {
             <Text className="font-pretendard-bold text-[13px] text-ink">
                 투표{poll.multiple ? ' · 중복 선택 가능' : ''}
             </Text>
+            {poll.question && <Text className="font-pretendard text-[13px] text-body">{poll.question}</Text>}
             {poll.options.map((option, index) => {
                 const checked = selected.includes(index);
                 return (

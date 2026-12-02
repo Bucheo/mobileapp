@@ -42,6 +42,8 @@ export interface MediaBlock {
 export type PostBlock = TextBlock | MediaBlock;
 
 export interface Poll {
+    /** 서버 글에만 있는 투표 질문 */
+    question?: string;
     options: string[];
     multiple: boolean;
     /** 항목별 득표수. options 와 같은 순서이며, 없으면 0표입니다. */
@@ -76,6 +78,8 @@ export interface Post {
     blocks?: PostBlock[];
     tags: string[];
     comments: PostComment[];
+    /** 댓글 내용 없이 개수만 아는 서버 목록용 */
+    commentCount?: number;
     poll?: Poll;
     place?: string;
     /** 현재 사용자가 작성한 글 */

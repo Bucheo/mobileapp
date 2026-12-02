@@ -39,7 +39,7 @@ export default function PostCard({ post }: { post: Post }) {
                 </Text>
             </View>
             <View className="mt-[7px]">
-                <CommentCountBubble count={post.comments.length} />
+                <CommentCountBubble count={post.commentCount ?? post.comments.length} />
             </View>
         </Pressable>
     );
