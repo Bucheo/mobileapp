@@ -19,6 +19,19 @@ export function createKakaoMapHtml(jsKey: string): string {
             padding: 0;
         }
 
+        .hospital-pin {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: 3px solid white;
+            border-radius: 50%;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+        }
+
         #map.error {
             box-sizing: border-box;
             display: flex;
@@ -37,9 +50,17 @@ export function createKakaoMapHtml(jsKey: string): string {
     <div id="map"></div>
 
     <script>
-        function report(message) {
+        let map = null;
+        let facilities = [];
+
+        // 현재 지도에 표시 중인 핀을 ID로 보관합니다.
+        const overlays = new Map();
+
+        function sendMessage(payload) {
             if (window.ReactNativeWebView) {
-                window.ReactNativeWebView.postMessage(message);
+                window.ReactNativeWebView.postMessage(
+                    JSON.stringify(payload)
+                );
             }
         }
 
@@ -49,8 +70,92 @@ export function createKakaoMapHtml(jsKey: string): string {
             container.className = "error";
             container.textContent = message;
 
-            report(message);
+            sendMessage({
+                type: "error",
+                message: message
+            });
         }
+
+        function getPinColor(facility) {
+            if (
+                facility.isDeliveryHospital &&
+                facility.hasNestepDoctor
+            ) {
+                return "#907EFF";
+            }
+
+            return facility.hasNestepDoctor
+                ? "#3C79C8"
+                : "#00A98F";
+        }
+
+        function renderVisiblePins() {
+            if (!map) return;
+
+            const bounds = map.getBounds();
+            const visibleIds = new Set();
+
+            facilities.forEach(function (facility) {
+                const position = new kakao.maps.LatLng(
+                    facility.latitude,
+                    facility.longitude
+                );
+
+                if (!bounds.contain(position)) return;
+
+                visibleIds.add(facility.id);
+
+                // 이미 표시한 핀은 다시 만들지 않습니다.
+                if (overlays.has(facility.id)) return;
+
+                const button = document.createElement("button");
+
+                button.type = "button";
+                button.className = "hospital-pin";
+                button.textContent = "+";
+                button.style.backgroundColor = getPinColor(facility);
+                button.setAttribute("aria-label", facility.name);
+                button.title = facility.name;
+
+                button.addEventListener("click", function (event) {
+                    event.stopPropagation();
+
+                    sendMessage({
+                        type: "select",
+                        id: facility.id
+                    });
+                });
+
+                const overlay = new kakao.maps.CustomOverlay({
+                    position: position,
+                    content: button,
+                    yAnchor: 1
+                });
+
+                overlay.setMap(map);
+                overlays.set(facility.id, overlay);
+            });
+
+            // 현재 범위에서 벗어나거나 필터에서 제외된 핀 제거
+            overlays.forEach(function (overlay, id) {
+                if (!visibleIds.has(id)) {
+                    overlay.setMap(null);
+                    overlays.delete(id);
+                }
+            });
+        }
+
+        // React Native가 병원 데이터를 전달할 때 호출합니다.
+        window.setFacilities = function (nextFacilities) {
+            overlays.forEach(function (overlay) {
+                overlay.setMap(null);
+            });
+
+            overlays.clear();
+            facilities = nextFacilities;
+
+            renderVisiblePins();
+        };
 
         const sdk = document.createElement("script");
 
@@ -64,20 +169,27 @@ export function createKakaoMapHtml(jsKey: string): string {
                 return;
             }
 
-            window.kakao.maps.load(function () {
+            kakao.maps.load(function () {
                 try {
-                    new window.kakao.maps.Map(
+                    map = new kakao.maps.Map(
                         document.getElementById("map"),
                         {
-                            center: new window.kakao.maps.LatLng(
-                                37.5665,
-                                126.9780
+                            center: new kakao.maps.LatLng(
+                                37.49795,
+                                127.02762
                             ),
                             level: 5
                         }
                     );
 
-                    report("카카오 지도 생성 완료");
+                    // 지도 이동과 확대·축소가 끝나면 핀 갱신
+                    kakao.maps.event.addListener(
+                        map,
+                        "idle",
+                        renderVisiblePins
+                    );
+
+                    sendMessage({ type: "ready" });
                 } catch (error) {
                     showError("지도 생성 오류: " + String(error));
                 }
@@ -86,7 +198,7 @@ export function createKakaoMapHtml(jsKey: string): string {
 
         sdk.onerror = function () {
             showError(
-                "카카오 SDK 로딩 실패: 키, 도메인 인증, 네트워크를 확인하세요."
+                "카카오 SDK 로딩 실패: 키, 도메인, 네트워크를 확인하세요."
             );
         };
 
