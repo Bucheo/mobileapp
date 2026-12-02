@@ -38,7 +38,6 @@ export const MOCK_POSTS: Post[] = [
         ],
         tags: ['임신 28주', '함께해요'],
         comments: makeComments('1', 13),
-        membersOnly: true,
     },
     {
         id: '2',
@@ -54,7 +53,6 @@ export const MOCK_POSTS: Post[] = [
         media: [{ id: '2-m1', type: 'image', color: '#F0F2F4' }],
         tags: ['육아일상'],
         comments: makeComments('2', 6),
-        membersOnly: true,
     },
     {
         id: '3',
@@ -69,7 +67,6 @@ export const MOCK_POSTS: Post[] = [
         media: [],
         tags: ['산모교실', '우리 동네'],
         comments: [],
-        membersOnly: false,
     },
     {
         id: '4',
@@ -84,6 +81,5 @@ export const MOCK_POSTS: Post[] = [
         media: [],
         tags: ['40주 여정', '우리 동네'],
         comments: [],
-        membersOnly: false,
     },
 ];

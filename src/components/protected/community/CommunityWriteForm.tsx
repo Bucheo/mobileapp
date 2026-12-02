@@ -5,11 +5,23 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { getBoard, MAX_PHOTOS, POST_PREFIXES, STICKERS } from '@/constants/protected/community/feed';
 import { useCommunityStore } from '@/lib/communityLocalStore';
+import {
+    blocksToBody,
+    blocksToMedia,
+    compactBlocks,
+    createTextBlock,
+    insertMedia,
+    insertText,
+    moveMedia,
+    removeBlock,
+    type TextCursor,
+} from '@/lib/protected/community/blocks';
 import { backToFeed } from '@/lib/protected/community/navigation';
 import { cn } from '@/lib/utils';
 import { colors } from '@/styles/tokens';
-import type { BoardId, Poll, PostMedia } from '@/types/community/community.type';
+import type { BoardId, Poll, PostBlock, PostMedia } from '@/types/community/community.type';
 
+import BlockEditor from './BlockEditor';
 import BoardSheet from './BoardSheet';
 import BottomSheet from './BottomSheet';
 import CommunityLayout from './CommunityLayout';
@@ -18,51 +30,42 @@ import FormHeader from './FormHeader';
 import PollEditor from './PollEditor';
 import PostAttachments from './PostAttachments';
 import SelectRow from './SelectRow';
-import TagInput, { mergeTags } from './TagInput';
 import TextPromptSheet from './TextPromptSheet';
 import { showToast } from './Toast';
-import ToggleSwitch from './ToggleSwitch';
 import WriteToolbar, { type ToolId } from './WriteToolbar';
 
-type Overlay = 'board' | 'prefix' | 'sticker' | 'link' | 'place' | 'poll' | 'discard' | null;
+type Overlay = 'board' | 'prefix' | 'sticker' | 'place' | 'poll' | 'discard' | null;
 
 export default function CommunityWriteForm() {
     const addPost = useCommunityStore((state) => state.addPost);
 
-    const [membersOnly, setMembersOnly] = useState(true);
     const [boardId, setBoardId] = useState<BoardId>('pregnancy');
     const [prefix, setPrefix] = useState<string>();
     const [prefixRowVisible, setPrefixRowVisible] = useState(false);
     const [title, setTitle] = useState('');
-    const [body, setBody] = useState('');
-    const [media, setMedia] = useState<PostMedia[]>([]);
-    const [tags, setTags] = useState<string[]>([]);
-    const [tagText, setTagText] = useState('');
+    /** 본문의 글과 사진·동영상 */
+    const [blocks, setBlocks] = useState<PostBlock[]>(() => [createTextBlock()]);
     const [poll, setPoll] = useState<Poll>();
     const [place, setPlace] = useState<string>();
-    const [link, setLink] = useState<string>();
     const [bannerVisible, setBannerVisible] = useState(true);
     const [overlay, setOverlay] = useState<Overlay>(null);
     /** 본문에서 마지막으로 커서가 있던 위치 */
-    const selection = useRef<{ start: number; end: number } | null>(null);
+    const cursor = useRef<TextCursor | null>(null);
 
-    const photoCount = media.filter((item) => item.type === 'image').length;
+    const body = blocksToBody(blocks);
+    const media = blocksToMedia(blocks);
+    const images = media.filter((item) => item.type === 'image');
+    const videos = media.filter((item) => item.type === 'video');
+    const photoCount = images.length;
     const hasPhotos = photoCount > 0;
-    const canSubmit = title.trim().length > 0 && body.trim().length > 0;
-    const isDirty = Boolean(title || body || media.length || tags.length || tagText || poll || place || link);
+    const canSubmit = title.trim().length > 0 && body.length > 0;
+    const isDirty = Boolean(title || body || media.length || poll || place);
     const closeOverlay = () => setOverlay(null);
 
     const insertIntoBody = (text: string, onOwnLine = false) => {
-        setBody((current) => {
-            const start = Math.min(selection.current?.start ?? current.length, current.length);
-            const end = Math.min(selection.current?.end ?? current.length, current.length);
-            const before = current.slice(0, start);
-            const lead = onOwnLine && before && !before.endsWith('\n') ? '\n' : '';
-            const inserted = lead + text;
-            const cursor = start + inserted.length;
-            selection.current = { start: cursor, end: cursor };
-            return before + inserted + current.slice(end);
-        });
+        const result = insertText(blocks, cursor.current, text, onOwnLine);
+        cursor.current = result.cursor;
+        setBlocks(result.blocks);
     };
 
     const pickMedia = async (type: PostMedia['type']) => {
@@ -78,15 +81,24 @@ export default function CommunityWriteForm() {
                 allowsMultipleSelection: type === 'image',
                 selectionLimit: remaining,
                 orderedSelection: true,
-                quality: 0.8,
+                // 원본 화질 그대로 가져옵니다.
+                quality: 1,
             });
             if (result.canceled) return;
             const picked = result.assets.slice(0, remaining).map((asset, index) => ({
                 id: `${Date.now()}-${index}`,
                 type,
                 uri: asset.uri,
+                width: asset.width || undefined,
+                height: asset.height || undefined,
             }));
-            setMedia((current) => [...current, ...picked]);
+            // 사진·동영상은 마지막으로 커서가 있던 위치에 넣습니다.
+            const at = cursor.current;
+            setBlocks((current) => {
+                const inserted = insertMedia(current, at, picked);
+                cursor.current = inserted.cursor;
+                return inserted.blocks;
+            });
         } catch {
             showToast('파일을 불러오지 못했어요.');
         }
@@ -100,14 +112,8 @@ export default function CommunityWriteForm() {
             case 'video':
                 pickMedia('video');
                 break;
-            case 'mention':
-                insertIntoBody('@');
-                break;
             case 'divider':
                 insertIntoBody('──────────\n', true);
-                break;
-            case 'check':
-                insertIntoBody('☐ ', true);
                 break;
             default:
                 setOverlay(tool);
@@ -119,13 +125,12 @@ export default function CommunityWriteForm() {
             boardId,
             prefix,
             title: title.trim(),
-            body: body.trim(),
-            media,
-            tags: mergeTags(tags, tagText),
-            membersOnly,
+            body,
+            blocks: compactBlocks(blocks),
+            // 사진을 앞에 두어 첫 번째 사진이 목록의 대표 사진이 되게 합니다.
+            media: [...images, ...videos],
             poll,
             place,
-            link,
         });
         router.replace({ pathname: '/community/[postId]', params: { postId: id } });
     };
@@ -141,25 +146,10 @@ export default function CommunityWriteForm() {
                 className={hasPhotos ? undefined : 'h-[56px]'}
             />
 
-            {!hasPhotos && (
-                <>
-                    {bannerVisible && (
-                        <View className="min-h-[61px] justify-center bg-quote">
-                            <EncouragementBanner onClose={() => setBannerVisible(false)} />
-                        </View>
-                    )}
-                    <View className="h-[64px] flex-row items-center justify-between border-b border-line px-[16px]">
-                        <View className="flex-1 pr-[12px]">
-                            <Text className="font-pretendard-bold text-[14px] leading-[20px] text-ink">공개 설정</Text>
-                            <Text className="mt-[2px] font-pretendard text-[11.5px] leading-[16px] text-faint">
-                                {membersOnly
-                                    ? '커뮤니티 멤버에게만 보여요. 검색에는 노출되지 않습니다.'
-                                    : '누구나 볼 수 있어요. 검색에도 노출됩니다.'}
-                            </Text>
-                        </View>
-                        <ToggleSwitch label="커뮤니티 멤버에게만 공개" value={membersOnly} onChange={setMembersOnly} />
-                    </View>
-                </>
+            {!hasPhotos && bannerVisible && (
+                <View className="min-h-[61px] justify-center bg-quote">
+                    <EncouragementBanner onClose={() => setBannerVisible(false)} />
+                </View>
             )}
 
             <SelectRow
@@ -191,35 +181,28 @@ export default function CommunityWriteForm() {
                     title ? 'font-pretendard-bold text-[16px]' : 'font-pretendard text-[15px]',
                 )}
             />
-            <TextInput
-                multiline
-                value={body}
-                onChangeText={setBody}
-                onSelectionChange={(event) => (selection.current = event.nativeEvent.selection)}
-                textAlignVertical="top"
-                accessibilityLabel="본문"
-                placeholder="경험이나 궁금한 점을 자유롭게 적어주세요."
-                placeholderTextColor={colors.placeholder}
-                className={cn(
-                    'min-h-[60px] flex-1 resize-none pb-[12px] pt-[19px] font-pretendard text-[15px] leading-[22px] text-ink outline-none',
-                    hasPhotos ? 'px-[18px]' : 'px-[16px]',
-                )}
+            <BlockEditor
+                blocks={blocks}
+                onChangeText={(id, text) =>
+                    setBlocks((current) =>
+                        current.map((block) => (block.id === id && block.type === 'text' ? { ...block, text } : block)),
+                    )
+                }
+                onCursorChange={(next) => (cursor.current = next)}
+                onFocusText={(id, length) => {
+                    if (cursor.current?.id !== id) cursor.current = { id, start: length, end: length };
+                }}
+                onMoveMedia={(id, direction) => setBlocks((current) => moveMedia(current, id, direction))}
+                onRemoveMedia={(id) => setBlocks((current) => removeBlock(current, id))}
             />
 
             <PostAttachments
-                media={media}
                 poll={poll}
                 place={place}
-                link={link}
-                onRemoveMedia={(id) => setMedia((current) => current.filter((item) => item.id !== id))}
                 onEditPoll={() => setOverlay('poll')}
                 onRemovePoll={() => setPoll(undefined)}
                 onRemovePlace={() => setPlace(undefined)}
-                onRemoveLink={() => setLink(undefined)}
             />
-            <TagInput
-                tall={!hasPhotos}
-                tags={tags} text={tagText} onChangeText={setTagText} onChangeTags={setTags} />
             <WriteToolbar hasPhotos={hasPhotos} onSelect={handleTool} />
 
             <BoardSheet
@@ -290,15 +273,6 @@ export default function CommunityWriteForm() {
                     </Pressable>
                 </View>
             </BottomSheet>
-            {overlay === 'link' && (
-                <TextPromptSheet
-                    title="링크 추가"
-                    placeholder="https://"
-                    initialValue={link}
-                    onSubmit={setLink}
-                    onClose={closeOverlay}
-                />
-            )}
             {overlay === 'place' && (
                 <TextPromptSheet
                     title="장소 추가"
