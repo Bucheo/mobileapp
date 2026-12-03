@@ -1,8 +1,20 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { logoutApi } from '@/api/auth/auth.api';
+
 export default function HomeScreen() {
+    const [loggingOut, setLoggingOut] = useState(false);
+
+    const handleLogout = async () => {
+        if (loggingOut) return;
+        setLoggingOut(true);
+        await logoutApi();
+        router.replace('/login');
+    };
+
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: '#F4F7F8' }}>
             <View className="flex-1 justify-center gap-4 px-6">
@@ -27,6 +39,28 @@ export default function HomeScreen() {
                 >
                     <Text className="font-pretendard-bold text-base text-brand">
                         지도 · 주변 의료기관
+                    </Text>
+                </Pressable>
+
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push('/pregnancies/new')}
+                    className="rounded-2xl border border-brand bg-white p-5 active:opacity-70"
+                >
+                    <Text className="font-pretendard-bold text-base text-brand">
+                        임신 정보 등록
+                    </Text>
+                </Pressable>
+
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
+                    disabled={loggingOut}
+                    onPress={handleLogout}
+                    className="rounded-2xl border border-brand bg-white p-5 active:opacity-70"
+                >
+                    <Text className="font-pretendard-bold text-base text-brand">
+                        {loggingOut ? '로그아웃 중...' : '로그아웃'}
                     </Text>
                 </Pressable>
             </View>
