@@ -14,16 +14,18 @@ interface PollEditorProps {
     initialPoll?: Poll;
     onSubmit: (poll: Poll) => void;
     onClose: () => void;
+    /** 항목 수 제한. 기본은 MAX_POLL_OPTIONS 입니다. */
+    maxOptions?: number;
 }
 
 const MIN_OPTIONS = 2;
 
 /** 투표 만들기 전체 화면. 열 때마다 새로 마운트해서 사용합니다. */
-export default function PollEditor({ initialPoll, onSubmit, onClose }: PollEditorProps) {
+export default function PollEditor({ initialPoll, onSubmit, onClose, maxOptions = MAX_POLL_OPTIONS }: PollEditorProps) {
     const [options, setOptions] = useState<string[]>(initialPoll?.options ?? ['', '']);
     const [multiple, setMultiple] = useState(initialPoll?.multiple ?? false);
     const filled = options.map((option) => option.trim()).filter(Boolean);
-    const canAdd = options.length < MAX_POLL_OPTIONS;
+    const canAdd = options.length < maxOptions;
 
     return (
         <Modal visible animationType="slide" onRequestClose={onClose}>
@@ -33,7 +35,8 @@ export default function PollEditor({ initialPoll, onSubmit, onClose }: PollEdito
                     canSubmit={filled.length >= MIN_OPTIONS}
                     onCancel={onClose}
                     onSubmit={() => {
-                        onSubmit({ options: filled, multiple });
+                        // 서버 글의 투표 질문은 이 화면에서 바꾸지 않으므로 그대로 둡니다.
+                        onSubmit({ question: initialPoll?.question, options: filled, multiple });
                         onClose();
                     }}
                 />

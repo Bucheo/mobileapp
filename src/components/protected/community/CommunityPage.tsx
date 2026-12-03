@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 
-import { FEED_TABS, getBoard, NOTICE_POST_ID } from '@/constants/protected/community/feed';
+import { FEED_TABS, getBoard } from '@/constants/protected/community/feed';
+import { useIsLoggedIn } from '@/hooks/use-is-logged-in';
+import { usePostFeed } from '@/hooks/protected/community/usePostFeed';
 import { useCommunityStore } from '@/lib/communityLocalStore';
-import { openPost } from '@/lib/protected/community/navigation';
-import type { BoardId, FeedTab, Post } from '@/types/community/community.type';
+import type { BoardId, FeedTab } from '@/types/community/community.type';
 
 import CategoryList from './CategoryList';
 import CommunityHeader from './CommunityHeader';
@@ -13,8 +14,8 @@ import CommunityLayout from './CommunityLayout';
 import CommunityTabBar from './CommunityTabBar';
 import DailyQuoteCard from './DailyQuoteCard';
 import JoinPromoBanner from './JoinPromoBanner';
-import NewsBanner from './NewsBanner';
 import PopularPosts from './PopularPosts';
+import PostFeed from './PostFeed';
 import PostList from './PostList';
 import ShopBanner from './ShopBanner';
 import SortTabs from './SortTabs';
@@ -25,32 +26,32 @@ import WritePostButton from './WritePostButton';
 const SCROLL_TOP_THRESHOLD = 160;
 /** 전체 피드에서 배너·인기글 위에 먼저 보여주는 글 수 */
 const LEAD_POST_COUNT = 2;
-
-const popularity = (post: Post) => post.popularLikeCount ?? post.likeCount;
-const byPopularity = (a: Post, b: Post) => popularity(b) - popularity(a);
-const byNewest = (a: Post, b: Post) => b.createdAt.localeCompare(a.createdAt);
+/** 홈의 인기글 카드 수 */
+const POPULAR_CARD_COUNT = 5;
 
 export default function CommunityPage() {
-    const posts = useCommunityStore((state) => state.posts);
+    const localPosts = useCommunityStore((state) => state.posts);
     const likedIds = useCommunityStore((state) => state.likedIds);
     const joined = useCommunityStore((state) => state.joined);
     const join = useCommunityStore((state) => state.join);
+    const loggedIn = useIsLoggedIn();
+    // 로그인한 회원은 이미 가입했으니 가입 안내를 보여 주지 않습니다. 확인 중에도 숨겨 깜빡이지 않게 합니다.
+    const showJoinPromo = !joined && loggedIn === false;
     const [tab, setTab] = useState<FeedTab>('all');
     const [boardId, setBoardId] = useState<BoardId>('all');
     const [scrolled, setScrolled] = useState(false);
     const scrollRef = useRef<ScrollViewInstance>(null);
 
-    const filtered = boardId === 'all' ? posts : posts.filter((post) => post.boardId === boardId);
-    const sorted =
-        tab === 'popular'
-            ? [...filtered].sort(byPopularity)
-            : tab === 'latest'
-              ? [...filtered].sort(byNewest)
-              : filtered;
     const isHome = tab === 'all' && boardId === 'all';
-    const notice = posts.find((post) => post.id === NOTICE_POST_ID);
-    // 시안의 순서(누적 공감 수가 있는 글, 등록된 순서)를 그대로 보여줍니다.
-    const popular = posts.filter((post) => post.popularLikeCount !== undefined);
+    const feed = usePostFeed({ category: boardId, sort: tab === 'popular' ? 'popular' : 'latest' });
+    const popularFeed = usePostFeed({ sort: 'popular', enabled: isHome });
+    // 이 기기에서 작성한 글은 인기순을 알 수 없어 인기글 탭에는 넣지 않습니다.
+    const local =
+        tab === 'popular' ? [] : localPosts.filter((post) => boardId === 'all' || post.boardId === boardId);
+    const posts = [...local, ...(feed.data?.posts ?? [])];
+    const totalCount = local.length + (feed.data?.totalCount ?? 0);
+    const popular = popularFeed.data?.posts.slice(0, POPULAR_CARD_COUNT) ?? [];
+    const emptyMessage = posts.length === 0 ? '아직 이야기가 없어요. 첫 글을 남겨보세요.' : undefined;
     const scopeLabel = boardId === 'all' ? FEED_TABS.find((item) => item.id === tab)?.label : getBoard(boardId).label;
 
     const scrollToTop = () => scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -72,8 +73,16 @@ export default function CommunityPage() {
                     scrollEventThrottle={64}
                     onScroll={({ nativeEvent }) => setScrolled(nativeEvent.contentOffset.y > SCROLL_TOP_THRESHOLD)}
                     contentContainerStyle={{ paddingBottom: 14 }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={feed.isRefetching && !feed.isFetchingNextPage}
+                            onRefresh={() => {
+                                feed.refetch();
+                                if (isHome) popularFeed.refetch();
+                            }}
+                        />
+                    }
                 >
-                    {isHome && notice && <NewsBanner title={notice.title} onPress={() => openPost(notice.id)} />}
                     <View className="px-[16px] pt-[17px]">
                         <Text
                             accessibilityRole="header"
@@ -85,15 +94,16 @@ export default function CommunityPage() {
                             임신과 육아의 순간을 나누고, 서로의 하루를 응원해요!
                         </Text>
                         <Text className="mb-[6px] mt-[16px] font-pretendard text-[10px] leading-[14px] text-faint">
-                            {scopeLabel} · 이야기 {sorted.length}개
+                            {scopeLabel}
+                            {feed.data ? ` · 이야기 ${totalCount}개` : ''}
                         </Text>
                     </View>
 
                     {isHome ? (
                         <>
-                            <PostList posts={sorted.slice(0, LEAD_POST_COUNT)} />
+                            <PostList posts={posts.slice(0, LEAD_POST_COUNT)} />
                             {/* 가입 전에만 보이는 안내 카드 */}
-                            {!joined && (
+                            {showJoinPromo && (
                                 <View className="gap-[11px] pt-[12px]">
                                     <DailyQuoteCard />
                                     <JoinPromoBanner
@@ -104,14 +114,20 @@ export default function CommunityPage() {
                                     />
                                 </View>
                             )}
-                            <View className={joined ? 'pt-[13px]' : 'pt-[17px]'}>
+                            <View className={showJoinPromo ? 'pt-[17px]' : 'pt-[13px]'}>
                                 <ShopBanner onPress={showComingSoon} />
                             </View>
-                            <PopularPosts posts={popular} likedIds={likedIds} onMore={() => changeTab('popular')} />
-                            <PostList posts={sorted.slice(LEAD_POST_COUNT)} />
+                            {popular.length > 0 && (
+                                <PopularPosts posts={popular} likedIds={likedIds} onMore={() => changeTab('popular')} />
+                            )}
+                            <PostFeed
+                                feed={feed}
+                                posts={posts.slice(LEAD_POST_COUNT)}
+                                emptyMessage={emptyMessage}
+                            />
                         </>
                     ) : (
-                        <PostList posts={sorted} emptyMessage="아직 이야기가 없어요. 첫 글을 남겨보세요." />
+                        <PostFeed feed={feed} posts={posts} emptyMessage={emptyMessage} />
                     )}
                 </ScrollView>
 

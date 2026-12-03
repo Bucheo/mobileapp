@@ -14,6 +14,7 @@ export default function PostPollResult({ poll }: { poll: Poll }) {
                 </Text>
                 <Text className="font-pretendard text-[11px] text-faint">{voterCount}명 참여</Text>
             </View>
+            {poll.question && <Text className="font-pretendard text-[13px] text-body">{poll.question}</Text>}
             {poll.options.map((option, index) => {
                 const count = poll.votes?.[index] ?? 0;
                 // 참여 인원 대비 비율. 중복 선택이면 합계가 100%를 넘을 수 있습니다.

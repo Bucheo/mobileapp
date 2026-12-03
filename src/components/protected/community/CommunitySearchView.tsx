@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BRAND_RANKS, POPULAR_KEYWORDS } from '@/constants/protected/community/feed';
+import { usePostFeed } from '@/hooks/protected/community/usePostFeed';
 import { useCommunityStore } from '@/lib/communityLocalStore';
 import { backToFeed } from '@/lib/protected/community/navigation';
 import { colors } from '@/styles/tokens';
@@ -10,7 +11,7 @@ import type { Post } from '@/types/community/community.type';
 
 import CommunityLayout from './CommunityLayout';
 import IconButton from './IconButton';
-import PostList from './PostList';
+import PostFeed from './PostFeed';
 import PostSearchInput from './PostSearchInput';
 import ProductRankItem from './ProductRankItem';
 import SearchPromoCard from './SearchPromoCard';
@@ -25,16 +26,20 @@ const matches = (post: Post, keyword: string) =>
 const SECTION_TITLE = 'font-pretendard-bold text-[18px] leading-[24px] text-ink';
 
 export default function CommunitySearchView() {
-    const posts = useCommunityStore((state) => state.posts);
+    const localPosts = useCommunityStore((state) => state.posts);
     const [text, setText] = useState('');
     const [keyword, setKeyword] = useState('');
 
     const search = (next: string) => {
         setText(next);
-        setKeyword(next.trim());
+        // 서버 검색어는 100자까지입니다.
+        setKeyword(next.trim().slice(0, 100));
     };
 
-    const results = keyword ? posts.filter((post) => matches(post, keyword)) : [];
+    const feed = usePostFeed({ q: keyword, enabled: Boolean(keyword) });
+    const local = keyword ? localPosts.filter((post) => matches(post, keyword)) : [];
+    const results = [...local, ...(feed.data?.posts ?? [])];
+    const resultCount = local.length + (feed.data?.totalCount ?? 0);
     const half = Math.ceil(BRAND_RANKS.length / 2);
     const columns = [BRAND_RANKS.slice(0, half), BRAND_RANKS.slice(half)];
 
@@ -59,9 +64,9 @@ export default function CommunitySearchView() {
                 {keyword ? (
                     <View className="pt-[12px]">
                         <Text className="px-[16px] pb-[6px] font-pretendard text-[12px] text-muted">
-                            ‘{keyword}’ 검색 결과 {results.length}개
+                            ‘{keyword}’ 검색 결과{feed.data ? ` ${resultCount}개` : ''}
                         </Text>
-                        <PostList posts={results} emptyMessage="검색 결과가 없어요." />
+                        <PostFeed feed={feed} posts={results} emptyMessage={results.length ? undefined : '검색 결과가 없어요.'} />
                     </View>
                 ) : (
                     <View className="px-[16px] pt-[16px]">
