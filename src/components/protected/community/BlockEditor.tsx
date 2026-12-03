@@ -72,6 +72,8 @@ interface BlockEditorProps {
     onChangeText: (id: string, text: string) => void;
     onCursorChange: (cursor: TextCursor) => void;
     onFocusText: (id: string, length: number) => void;
+    /** 본문 글 칸에서 포커스가 빠졌을 때 */
+    onBlurText?: () => void;
     onMoveMedia: (id: string, direction: MoveDirection) => void;
     onRemoveMedia: (id: string) => void;
 }
@@ -82,6 +84,7 @@ export default function BlockEditor({
     onChangeText,
     onCursorChange,
     onFocusText,
+    onBlurText,
     onMoveMedia,
     onRemoveMedia,
 }: BlockEditorProps) {
@@ -103,6 +106,7 @@ export default function BlockEditor({
                             value={block.text}
                             onChangeText={(text) => onChangeText(block.id, text)}
                             onFocus={() => onFocusText(block.id, block.text.length)}
+                            onBlur={onBlurText}
                             onSelectionChange={(event) =>
                                 onCursorChange({ id: block.id, ...event.nativeEvent.selection })
                             }

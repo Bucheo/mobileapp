@@ -24,6 +24,13 @@ export interface PostMedia {
     /** 원본 크기(px). 알 수 없으면 없습니다. */
     width?: number;
     height?: number;
+    /** 서버에 이미 올라가 있는 첨부의 id. 없으면 기기에서 새로 고른 파일입니다. */
+    serverId?: number;
+    /** 동영상 길이(초) */
+    duration?: number;
+    /** 업로드할 때 쓰는 파일 정보 */
+    mimeType?: string;
+    fileName?: string;
 }
 
 export interface TextBlock {
@@ -42,6 +49,8 @@ export interface MediaBlock {
 export type PostBlock = TextBlock | MediaBlock;
 
 export interface Poll {
+    /** 서버 글에만 있는 투표 질문 */
+    question?: string;
     options: string[];
     multiple: boolean;
     /** 항목별 득표수. options 와 같은 순서이며, 없으면 0표입니다. */
@@ -55,6 +64,14 @@ export interface PostComment {
     author: Pick<Author, 'nickname' | 'emoji'>;
     body: string;
     createdAt: string;
+}
+
+/** 글에 첨부한 장소. 좌표 없이 저장된 예전 서버 글은 좌표가 null 입니다. */
+export interface PostPlace {
+    name: string;
+    address: string;
+    latitude: number | null;
+    longitude: number | null;
 }
 
 export interface Post {
@@ -76,8 +93,10 @@ export interface Post {
     blocks?: PostBlock[];
     tags: string[];
     comments: PostComment[];
+    /** 댓글 내용 없이 개수만 아는 서버 목록용 */
+    commentCount?: number;
     poll?: Poll;
-    place?: string;
+    place?: PostPlace;
     /** 현재 사용자가 작성한 글 */
     isMine?: boolean;
 }
