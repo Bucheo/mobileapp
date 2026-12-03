@@ -3,7 +3,7 @@ import { isRunningInExpoGo } from 'expo';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
-import { saveTokens } from '@/lib/authToken';
+import { clearTokens, getAccessToken, saveTokens } from '@/lib/authToken';
 import type { AppTokenDTO, SocialJoinRequestDTO } from '@/types/auth/auth.type';
 import type { ApiResponseDTO } from '@/types/common/common.type';
 
@@ -100,4 +100,24 @@ export const socialJoinApi = async (joinDto: SocialJoinRequestDTO): Promise<ApiR
         throw new Error(typeof error?.detail === 'string' ? error.detail : '추가 정보 등록에 실패했습니다.');
     }
     return response.json();
+};
+
+/**
+ * 로그아웃합니다. 서버에는 access_token 을 블랙리스트에 올리고 refresh_token 을 지우도록 알리고(POST /auth/logout),
+ * 서버 요청이 실패해도 기기에 저장된 토큰은 반드시 지웁니다.
+ */
+export const logoutApi = async (): Promise<void> => {
+    try {
+        const token = await getAccessToken();
+        if (token) {
+            await fetch(`${BACKEND_URL}/auth/logout`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+        }
+    } catch {
+        // 네트워크 오류 등은 무시하고 로컬 로그아웃을 진행합니다.
+    } finally {
+        await clearTokens();
+    }
 };
