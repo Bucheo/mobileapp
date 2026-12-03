@@ -4,6 +4,11 @@
  * - 아이콘 color 처럼 className 을 쓸 수 없는 곳은 이 파일을 직접 import 합니다.
  */
 const colors = {
+    surface: '#FFFFFF', // 공용 화면·헤더·하단 바·카드 배경
+    danger: '#BA4438', // 오류·응급 안내
+    'map-delivery': '#00A98F', // 분만 가능 병원
+    'map-nestep': '#3C79C8', // NESTEP 의료진 소속 병원
+    'map-both': '#907EFF', // 두 조건 모두 충족
     ink: '#292E31', // 제목, 본문
     body: '#555B60', // 상세 본문, 댓글 본문
     muted: '#949BA1', // 작성자, 보조 설명
