@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { FEED_TABS, getBoard } from '@/constants/protected/community/feed';
+import { useIsLoggedIn } from '@/hooks/use-is-logged-in';
 import { usePostFeed } from '@/hooks/protected/community/usePostFeed';
 import { useCommunityStore } from '@/lib/communityLocalStore';
 import type { BoardId, FeedTab } from '@/types/community/community.type';
@@ -33,6 +34,9 @@ export default function CommunityPage() {
     const likedIds = useCommunityStore((state) => state.likedIds);
     const joined = useCommunityStore((state) => state.joined);
     const join = useCommunityStore((state) => state.join);
+    const loggedIn = useIsLoggedIn();
+    // 로그인한 회원은 이미 가입했으니 가입 안내를 보여 주지 않습니다. 확인 중에도 숨겨 깜빡이지 않게 합니다.
+    const showJoinPromo = !joined && loggedIn === false;
     const [tab, setTab] = useState<FeedTab>('all');
     const [boardId, setBoardId] = useState<BoardId>('all');
     const [scrolled, setScrolled] = useState(false);
@@ -99,7 +103,7 @@ export default function CommunityPage() {
                         <>
                             <PostList posts={posts.slice(0, LEAD_POST_COUNT)} />
                             {/* 가입 전에만 보이는 안내 카드 */}
-                            {!joined && (
+                            {showJoinPromo && (
                                 <View className="gap-[11px] pt-[12px]">
                                     <DailyQuoteCard />
                                     <JoinPromoBanner
@@ -110,7 +114,7 @@ export default function CommunityPage() {
                                     />
                                 </View>
                             )}
-                            <View className={joined ? 'pt-[13px]' : 'pt-[17px]'}>
+                            <View className={showJoinPromo ? 'pt-[17px]' : 'pt-[13px]'}>
                                 <ShopBanner onPress={showComingSoon} />
                             </View>
                             {popular.length > 0 && (

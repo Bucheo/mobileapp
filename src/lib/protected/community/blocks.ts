@@ -128,6 +128,9 @@ export function blocksToMedia(blocks: PostBlock[]): PostMedia[] {
     return blocks.flatMap((block) => (block.type === 'media' ? [block.media] : []));
 }
 
+/** 등록된 글을 다시 편집할 수 있게 첨부 파일 앞뒤에 글 칸을 되살립니다. */
+export const toEditableBlocks = (blocks: PostBlock[]): PostBlock[] => normalize(blocks);
+
 /** 등록할 때 빈 글 칸을 없앱니다. */
 export function compactBlocks(blocks: PostBlock[]): PostBlock[] {
     return blocks.flatMap((block): PostBlock[] => {

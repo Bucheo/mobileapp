@@ -39,7 +39,7 @@ export function toDetailPost(detail: PostDetailResponse): Post {
         ...toFeedPost(detail),
         body: detail.content,
         media,
-        place: detail.place?.name,
+        place: detail.place ?? undefined,
         poll: detail.poll
             ? {
                   question: detail.poll.question,

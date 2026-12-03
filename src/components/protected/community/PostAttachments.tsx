@@ -2,12 +2,15 @@ import { Feather } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 
 import { colors } from '@/styles/tokens';
-import type { Poll } from '@/types/community/community.type';
+import type { Poll, PostPlace } from '@/types/community/community.type';
+
+import PostPlaceMap from './PostPlaceMap';
 
 interface PostAttachmentsProps {
     poll?: Poll;
-    place?: string;
+    place?: PostPlace;
     onEditPoll: () => void;
+    onEditPlace: () => void;
     onRemovePoll: () => void;
     onRemovePlace: () => void;
 }
@@ -32,11 +35,12 @@ function AttachmentChip({ label, onPress, onRemove }: { label: string; onPress?:
     );
 }
 
-/** 작성 중인 글에 첨부한 투표·장소. 사진과 동영상은 본문 안에 표시합니다. */
+/** 작성 중인 글에 첨부한 투표·장소. 장소는 지도도 함께 보여 줍니다. 사진과 동영상은 본문 안에 표시합니다. */
 export default function PostAttachments({
     poll,
     place,
     onEditPoll,
+    onEditPlace,
     onRemovePoll,
     onRemovePlace,
 }: PostAttachmentsProps) {
@@ -53,7 +57,14 @@ export default function PostAttachments({
                             onRemove={onRemovePoll}
                         />
                     )}
-                    {place && <AttachmentChip label={`📍 ${place}`} onRemove={onRemovePlace} />}
+                    {place && (
+                        <AttachmentChip label={`📍 ${place.name}`} onPress={onEditPlace} onRemove={onRemovePlace} />
+                    )}
+                </View>
+            )}
+            {place && place.latitude != null && place.longitude != null && (
+                <View className="px-[16px] pb-[10px]">
+                    <PostPlaceMap name={place.name} latitude={place.latitude} longitude={place.longitude} />
                 </View>
             )}
         </>

@@ -1,6 +1,8 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 
+import { refreshAccessToken } from '@/lib/authFetch';
+import { getAccessToken } from '@/lib/authToken';
 import type { ApiResponse } from '@/types/common/api.type';
 
 const TIMEOUT_MS = 10_000;
@@ -45,8 +47,11 @@ type QueryParams = Record<string, string | number | undefined>;
 interface RequestOptions {
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
     query?: QueryParams;
+    /** FormData 면 파일 업로드(multipart)로, 그 밖의 값은 JSON 으로 보냅니다. */
     body?: unknown;
     signal?: AbortSignal;
+    /** 기본 10초. 파일 업로드처럼 오래 걸리는 요청에 늘립니다. */
+    timeoutMs?: number;
 }
 
 function buildQuery(query: QueryParams = {}): string {
@@ -61,29 +66,51 @@ function errorMessage(payload: unknown): string | undefined {
     if (typeof payload !== 'object' || payload === null) return undefined;
     const { detail, message } = payload as { detail?: unknown; message?: unknown };
     if (typeof detail === 'string') return detail;
+    // 입력 검증 오류는 첫 번째 항목의 문구를 보여 줍니다.
+    if (Array.isArray(detail)) {
+        const first = detail[0] as { msg?: unknown } | undefined;
+        if (typeof first?.msg === 'string') return first.msg.replace(/^Value error, /, '');
+    }
     return typeof message === 'string' ? message : undefined;
 }
 
 /** 백엔드 공통 응답 `{ success, message, data }` 에서 data 를 돌려줍니다. 실패하면 ApiError 를 던집니다. */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const { method = 'GET', query, body, signal } = options;
+    const { method = 'GET', query, body, signal, timeoutMs = TIMEOUT_MS } = options;
     if (!BASE_URL) throw new ApiError('서버 주소(EXPO_PUBLIC_BACKEND_URL)가 설정되지 않았어요.');
 
     const controller = new AbortController();
     const abort = () => controller.abort();
-    const timer = setTimeout(abort, TIMEOUT_MS);
+    const timer = setTimeout(abort, timeoutMs);
     if (signal?.aborted) abort();
     signal?.addEventListener('abort', abort);
 
-    try {
-        const response = await fetch(`${BASE_URL}${path}${buildQuery(query)}`, {
+    const isForm = body instanceof FormData;
+    const url = `${BASE_URL}${path}${buildQuery(query)}`;
+
+    const send = async () => {
+        const headers: Record<string, string> = {};
+        // FormData 는 fetch 가 boundary 를 포함한 Content-Type 을 직접 붙입니다.
+        if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
+        // 앱 로그인은 Bearer 토큰을 씁니다. 로그인하지 않았으면 토큰 없이 보냅니다.
+        const token = await getAccessToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+        return fetch(url, {
             method,
-            // 백엔드 인증과 비로그인 조회수 구분이 쿠키를 사용합니다.
+            // 비로그인 조회수 구분은 쿠키를 사용합니다.
             credentials: 'include',
-            headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-            body: body === undefined ? undefined : JSON.stringify(body),
+            headers,
+            body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
             signal: controller.signal,
         });
+    };
+
+    try {
+        let response = await send();
+        // 토큰이 만료됐으면 한 번 재발급받아 다시 보냅니다.
+        if (response.status === 401 && (await getAccessToken()) && (await refreshAccessToken())) {
+            response = await send();
+        }
         const payload: unknown = await response.json().catch(() => null);
 
         if (!response.ok) {

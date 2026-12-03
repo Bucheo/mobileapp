@@ -9,7 +9,7 @@ const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 export const LOGIN_REQUIRED_MESSAGE = '로그인이 필요해요. 다시 로그인해 주세요.';
 
 // 백엔드 POST /auth/app/refresh: 본문의 refresh_token 으로 access_token 을 다시 받습니다.
-const refreshAccessToken = async (): Promise<boolean> => {
+export const refreshAccessToken = async (): Promise<boolean> => {
     const refreshToken = await getRefreshToken();
     if (!refreshToken) return false;
     try {

@@ -51,4 +51,21 @@ export const STICKERS = [
 ];
 
 export const MAX_PHOTOS = 10;
+
+/**
+ * 서버 글의 게시판별 말머리. 백엔드 POST_PREFIXES_BY_CATEGORY 와 같아야 합니다.
+ * 서버는 게시판에 맞지 않는 말머리를 거부하고, 말머리가 없으면 "질문"을 씁니다.
+ */
+export const SERVER_BOARD_PREFIXES: Record<Exclude<BoardId, 'all'>, string[]> = {
+    pregnancy: ['질문', '후기', '정보 공유', '일상'],
+    parenting: ['질문', '후기', '정보 공유', '일상'],
+    neighborhood: ['질문', '정보 공유', '모임', '일상'],
+    health: ['질문', '후기', '정보 공유'],
+    living: ['질문', '추천', '후기', '정보 공유'],
+};
+export const DEFAULT_SERVER_PREFIX = '질문';
+/** 서버 글 첨부·투표 제한 (백엔드 post_schema 기준) */
+export const MAX_SERVER_VIDEOS = 3;
+export const MAX_SERVER_VIDEO_SECONDS = 60;
+export const MAX_SERVER_POLL_OPTIONS = 5;
 export const MAX_POLL_OPTIONS = 10;
