@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "463699139819",
+    "project_id": "nestep-5a27d",
+    "storage_bucket": "nestep-5a27d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:463699139819:android:25bb470829eb1dc90372ae",
+        "android_client_info": {
+          "package_name": "com.nestepteam.nestep"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD-wGHJ5kJO2qAc5Wg1YC-avDCJmUNIxD0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

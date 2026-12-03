@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "workspace",
-    "slug": "myapp",
+    "slug": "nestep",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -21,7 +21,9 @@
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.CAMERA"
-      ]
+      ],
+      "googleServicesFile": "./google-services.json",
+      "package": "com.nestepteam.nestep"
     },
     "web": {
       "output": "server",
@@ -56,7 +58,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/icon02.png",
+          "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#ffffff",
           "sounds": []
         }
@@ -64,6 +66,7 @@
       [
         "expo-location",
         {
+          "locationWhenInUsePermission": "내 위치 주변의 의료기관을 확인하기 위해 위치 접근 권한이 필요합니다.",
           "locationAlwaysAndWhenInUsePermission": "주변 장소 검색 및 위치 기반 서비스를 제공하려면 위치 정보가 권한이 필요합니다."
         }
       ],
@@ -100,7 +103,7 @@
     },
     "extra": {
       "eas": {
-        "projectId": "556dab4c-87cc-47a5-96a9-019035b66b7e"
+        "projectId": "2cd89181-04db-4a89-8171-32230c456c30"
       }
     },
     "owner": "nestep-team"
