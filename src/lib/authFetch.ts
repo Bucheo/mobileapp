@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
-
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '@/lib/authToken';
+import { useAuthStore } from '@/stores/useAuthStore';
 import type { ApiResponseDTO } from '@/types/common/common.type';
 import type { AppTokenDTO } from '@/types/auth/auth.type';
 
@@ -50,6 +49,7 @@ export const authFetch = async (path: string, init: RequestInit = {}): Promise<R
     }
 
     await clearTokens();
-    router.replace('/login');
+    // 로그아웃 상태로 바꾸면 루트 레이아웃이 로그인 화면으로 보냅니다.
+    useAuthStore.getState().setUnauthenticated();
     throw new Error(LOGIN_REQUIRED_MESSAGE);
 };

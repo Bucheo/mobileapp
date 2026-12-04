@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { router, Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { BackHandler, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logoutApi } from '@/api/auth/auth.api';
 import { colors } from '@/styles/tokens';
@@ -9,11 +9,22 @@ import { colors } from '@/styles/tokens';
 export default function HomeScreen() {
     const [loggingOut, setLoggingOut] = useState(false);
 
+    // 홈에서는 이전 버튼으로 로그인 화면 등으로 돌아가지 않습니다. (안드로이드는 앱 종료, iOS는 뒤로 밀기 제스처 비활성화)
+    useFocusEffect(
+        useCallback(() => {
+            const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+                BackHandler.exitApp();
+                return true;
+            });
+            return () => subscription.remove();
+        }, []),
+    );
+
     const handleLogout = async () => {
         if (loggingOut) return;
         setLoggingOut(true);
+        // 토큰 삭제 후 로그아웃 상태로 바뀌면 루트 레이아웃이 로그인 화면으로 보냅니다.
         await logoutApi();
-        router.replace('/login');
     };
 
     return (
