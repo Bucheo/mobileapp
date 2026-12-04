@@ -24,8 +24,8 @@ export function createKakaoMapHtml(jsKey: string): string {
 
         .hospital-pin {
             display: block;
-            width: 44px;
-            height: 54px;
+            width: 32px;
+            height: 39px;
             margin: 0;
             padding: 0;
             border: 0;
@@ -36,10 +36,18 @@ export function createKakaoMapHtml(jsKey: string): string {
 
         .hospital-pin svg {
             display: block;
-            width: 44px;
-            height: 54px;
+            width: 32px;
+            height: 39px;
             overflow: visible;
             filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
+        }
+
+        .hospital-pin.is-selected .hospital-pin-rim {
+            stroke: ${colors.banner};
+        }
+
+        .hospital-pin.is-selected .hospital-pin-center {
+            fill: ${colors.banner};
         }
 
         #map.error {
@@ -62,6 +70,7 @@ export function createKakaoMapHtml(jsKey: string): string {
     <script>
         let map = null;
         let facilities = [];
+        let selectedFacilityId = null;
 
         // 현재 지도에 표시 중인 핀을 ID로 보관합니다.
         const overlays = new Map();
@@ -122,11 +131,12 @@ export function createKakaoMapHtml(jsKey: string): string {
 
                 button.type = "button";
                 button.className = "hospital-pin";
+                button.classList.toggle("is-selected", facility.id === selectedFacilityId);
                 button.style.color = getPinColor(facility);
                 button.innerHTML =
-                    '<svg xmlns="http://www.w3.org/2000/svg" width="44" height="54" viewBox="0 0 44 54" aria-hidden="true">' +
-                    '<path d="M22 2C11.5 2 3 10.5 3 21c0 13 19 30 19 30s19-17 19-30C41 10.5 32.5 2 22 2Z" fill="currentColor" stroke="${colors.surface}" stroke-width="3" />' +
-                    '<circle cx="22" cy="21" r="10" fill="${colors.surface}" />' +
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="39" viewBox="0 0 44 54" aria-hidden="true">' +
+                    '<path class="hospital-pin-rim" d="M22 2C11.5 2 3 10.5 3 21c0 13 19 30 19 30s19-17 19-30C41 10.5 32.5 2 22 2Z" fill="currentColor" stroke="${colors.surface}" stroke-width="3" />' +
+                    '<circle class="hospital-pin-center" cx="22" cy="21" r="10" fill="${colors.surface}" />' +
                     '<path d="M22 15v12M16 21h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />' +
                     '</svg>';
                 button.setAttribute("aria-label", facility.name);
@@ -151,11 +161,11 @@ export function createKakaoMapHtml(jsKey: string): string {
                 });
 
                 overlay.setMap(map);
-                overlays.set(facility.id, overlay);
+                overlays.set(facility.id, { overlay: overlay, button: button });
             });
 
             // 현재 범위에서 벗어나거나 필터에서 제외된 핀 제거
-            overlays.forEach(function (overlay, id) {
+            overlays.forEach(function ({ overlay }, id) {
                 if (!visibleIds.has(id)) {
                     overlay.setMap(null);
                     overlays.delete(id);
@@ -163,9 +173,19 @@ export function createKakaoMapHtml(jsKey: string): string {
             });
         }
 
+        window.setSelectedFacility = function (id) {
+            const previous = overlays.get(selectedFacilityId);
+            if (previous) previous.button.classList.remove("is-selected");
+
+            selectedFacilityId = id;
+
+            const selected = overlays.get(id);
+            if (selected) selected.button.classList.add("is-selected");
+        };
+
         // React Native가 병원 데이터를 전달할 때 호출합니다.
         window.setFacilities = function (nextFacilities) {
-            overlays.forEach(function (overlay) {
+            overlays.forEach(function ({ overlay }) {
                 overlay.setMap(null);
             });
 

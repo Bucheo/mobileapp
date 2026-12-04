@@ -11,6 +11,7 @@ import MapControls from "./MapControls";
 
 interface KakaoMapProps {
     facilities: MapFacility[];
+    selectedId: number | null;
     onSelect: (id: number | null) => void;
     onInteractionChange?: (interacting: boolean) => void;
 }
@@ -23,6 +24,7 @@ interface MapMessage {
 
 export default function KakaoMap({
     facilities,
+    selectedId,
     onSelect,
     onInteractionChange,
 }: KakaoMapProps) {
@@ -58,6 +60,14 @@ export default function KakaoMap({
             true;
         `);
     }, [facilities, ready]);
+
+    useEffect(() => {
+        if (!ready) return;
+
+        webViewRef.current?.injectJavaScript(
+            `window.setSelectedFacility(${JSON.stringify(selectedId)}); true;`,
+        );
+    }, [ready, selectedId]);
 
     useEffect(() => {
         if (!ready || !position) return;
