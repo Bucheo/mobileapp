@@ -1,6 +1,8 @@
-import ComingSoon from '@/components/common/ComingSoon';
+import { useLocalSearchParams } from 'expo-router';
 
-/** TODO: 화면을 구현하면 임시 화면을 교체합니다. */
-export default function PregnancyDetailScreen() {
-    return <ComingSoon title="임신 정보 상세" />;
+import MyHomeView from '@/components/protected/my/MyHomeView';
+
+export default function PregnancyHomeScreen() {
+    const { pregnancyId } = useLocalSearchParams<{ pregnancyId: string }>();
+    return <MyHomeView key={pregnancyId} pregnancyId={pregnancyId} />;
 }

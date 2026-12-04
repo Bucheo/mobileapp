@@ -1,0 +1,457 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
+import { router, type Href } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { getPosts } from '@/api/community/communityFeed.api';
+import { getPregnancyHomeApi } from '@/api/pregnancies/pregnancy-home.api';
+import { getCurrentPregnancyApi } from '@/api/pregnancies/pregnancy.api';
+import { getCareContextApi, getMyDashboardApi } from '@/api/user/user.api';
+import HelpBanner from '@/components/protected/facilities/HelpBanner';
+import { guideArticles } from '@/lib/protected/pregnancy-guide/guide-articles';
+import { shouldRetry } from '@/lib/query';
+import { colors, layout } from '@/styles/tokens';
+import type { PostFeedItemResponse } from '@/types/community/communityFeed.type';
+import type { PregnancyHomeDTO } from '@/types/pregnancy/pregnancy-home.type';
+
+const POPULAR_COUNT = 3;
+/** 인기글을 고르기 위해 서버에서 한 번에 가져올 글 수 */
+const POPULAR_POOL = 30;
+const GUIDE_COUNT = 3;
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+const go = (href: string) => router.push(href as Href);
+
+/**
+ * 좋아요가 가장 많은 글부터 고르고, 좋아요 수가 같으면 나중에 생성된 글을 먼저 보여 줍니다.
+ * (최고 좋아요 글이 4개 이상이면 그중 가장 최근 3개가 됩니다.)
+ */
+function pickPopularPosts(items: PostFeedItemResponse[]): PostFeedItemResponse[] {
+    return [...items]
+        .sort(
+            (a, b) =>
+                b.likeCount - a.likeCount ||
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() ||
+                b.id - a.id,
+        )
+        .slice(0, POPULAR_COUNT);
+}
+
+const dotDate = (value: string) => value.slice(0, 10).replaceAll('-', '.');
+
+function scheduleDate(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${month}.${day} (${WEEKDAYS[date.getDay()]})`;
+}
+
+function daysUntil(dueDate: string): number {
+    const today = new Date();
+    const due = new Date(`${dueDate.slice(0, 10)}T00:00:00`);
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    return Math.max(0, Math.round((due.getTime() - start.getTime()) / 86_400_000));
+}
+
+function Card({ children }: { children: ReactNode }) {
+    return <View className="rounded-[20px] bg-surface px-[16px] pb-[20px] pt-[24px]">{children}</View>;
+}
+
+function SectionHeader({ title, onMore }: { title: string; onMore?: () => void }) {
+    return (
+        <View className="flex-row items-center justify-between">
+            <Text className="font-pretendard-bold text-[17px] text-ink">{title}</Text>
+            {onMore && (
+                <Pressable accessibilityRole="link" hitSlop={8} onPress={onMore}>
+                    <Text className="font-pretendard-bold text-[12px] text-brand-deep">전체 보기 ›</Text>
+                </Pressable>
+            )}
+        </View>
+    );
+}
+
+function IconCircle({ name, size = 44, color = colors['brand-deep'], bg = colors.mint }: {
+    name: keyof typeof Ionicons.glyphMap;
+    size?: number;
+    color?: string;
+    bg?: string;
+}) {
+    return (
+        <View className="items-center justify-center rounded-full" style={{ width: size, height: size, backgroundColor: bg }}>
+            <Ionicons name={name} size={size * 0.45} color={color} />
+        </View>
+    );
+}
+
+function Stat({ icon, color, bg, label, value }: {
+    icon: keyof typeof Ionicons.glyphMap;
+    color: string;
+    bg: string;
+    label: string;
+    value: number | null;
+}) {
+    return (
+        <View className="flex-1 items-center gap-[6px]">
+            <View className="h-[42px] w-[42px] items-center justify-center rounded-[12px]" style={{ backgroundColor: bg }}>
+                <Ionicons name={icon} size={20} color={color} />
+            </View>
+            <Text className="font-pretendard-medium text-[12px] text-ink">{label}</Text>
+            <Text className="font-pretendard-bold text-[15px] text-ink">{value ?? '-'}</Text>
+        </View>
+    );
+}
+
+function PregnancySection({ home }: { home: PregnancyHomeDTO }) {
+    const weeks = `${home.gestational_weeks}주 ${home.gestational_days}일`;
+    const progress = Math.min(100, Math.max(0, ((home.gestational_weeks * 7 + home.gestational_days) / 280) * 100));
+    const next = home.upcoming_schedules[0];
+    const calendar = `/pregnancies/${home.pregnancy_id}/calendar`;
+    const babyNames = home.fetuses.map((fetus) => fetus.fetus_name).join(' & ');
+
+    return (
+        <>
+            <View className="flex-row rounded-[20px] bg-surface px-[8px] py-[16px]">
+                <Stat icon="heart-outline" color="#EE5A75" bg="#FDE8EC" label="증상일지" value={home.counts.symptom_records} />
+                <Stat icon="document-text-outline" color="#12A57F" bg={colors.mint} label="병원 기록" value={home.counts.prenatal_records} />
+                <Stat icon="camera-outline" color="#E8A21C" bg="#FFF2D6" label="사진" value={home.counts.photos} />
+                <Stat icon="calendar-outline" color="#4F7BE8" bg="#E6EEFD" label="이달 일정" value={home.counts.month_schedules} />
+            </View>
+
+            <Card>
+                <Text className="font-pretendard-bold text-[17px] text-ink">우리의 40주 여정</Text>
+                <Text className="mt-[18px] font-pretendard text-[12px] text-muted">
+                    지금 {babyNames || '아기'}는
+                </Text>
+                <Text className="mt-[6px] font-pretendard-extrabold text-[21px] text-ink">{weeks} 이에요</Text>
+                <View className="mx-[12px] mt-[26px] h-[44px]">
+                    <View
+                        className="absolute top-0 items-center"
+                        style={{ left: `${progress}%`, transform: [{ translateX: -32 }], width: 64 }}
+                    >
+                        <View className="rounded-full bg-ink px-[10px] py-[5px]">
+                            <Text className="font-pretendard-bold text-[12px] text-white">{weeks}</Text>
+                        </View>
+                    </View>
+                    <View className="absolute left-0 right-0 top-[30px] h-[5px] rounded-[3px] bg-line-strong" />
+                    <View className="absolute left-0 top-[30px] h-[5px] rounded-[3px] bg-brand" style={{ width: `${progress}%` }} />
+                    <View
+                        className="absolute top-[21px] h-[22px] w-[22px] rounded-full border-[3px] border-brand bg-surface"
+                        style={{ left: `${progress}%`, marginLeft: -11 }}
+                    />
+                </View>
+                <View className="mt-[6px] flex-row justify-between px-[4px]">
+                    {['1주', '10주', '20주', '30주', '40주'].map((label) => (
+                        <Text key={label} className="font-pretendard text-[10.5px] text-faint">{label}</Text>
+                    ))}
+                </View>
+                <Pressable accessibilityRole="link" onPress={() => go('/pregnancy-guide')} className="mt-[18px] items-center">
+                    <Text className="font-pretendard-bold text-[13px] text-brand-deep">주차별 가이드 보기 ›</Text>
+                </Pressable>
+            </Card>
+
+            <Card>
+                <SectionHeader title="다가오는 일정" onMore={() => go(calendar)} />
+                {next ? (
+                    <>
+                        <View className="mt-[16px] flex-row items-center gap-[16px]">
+                            <IconCircle name="calendar-outline" size={62} />
+                            <View className="flex-1">
+                                <Text numberOfLines={1} className="font-pretendard-bold text-[16px] text-ink">{next.title}</Text>
+                                <Text className="mt-[6px] font-pretendard text-[11px] text-muted">
+                                    이 달의 일정 {home.counts.month_schedules}건
+                                </Text>
+                                <Text className="mt-[6px] font-pretendard-bold text-[12px] text-ink">임신 {next.gestational_weeks}주차</Text>
+                            </View>
+                        </View>
+                        <View className="mt-[16px] rounded-[14px] bg-[#F3F5F4] px-[16px] py-[14px]">
+                            <Text className="font-pretendard text-[11px] text-muted">{next.place ? `일정 장소 · ${next.place}` : '일정 예정일'}</Text>
+                            <Text className="mt-[6px] font-pretendard-extrabold text-[21px] text-brand-deep">
+                                {scheduleDate(next.scheduled_at)}
+                            </Text>
+                        </View>
+                    </>
+                ) : (
+                    <View className="mt-[16px] items-center rounded-[14px] bg-[#F3F5F4] py-[24px]">
+                        <Text className="font-pretendard text-[13px] text-muted">예정된 일정이 없어요.</Text>
+                    </View>
+                )}
+            </Card>
+        </>
+    );
+}
+
+function EmptyPregnancySection() {
+    const perks: { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string; color: string; bg: string }[] = [
+        { icon: 'pulse-outline', title: '40주 여정', desc: '주차별 아기 성장과 몸의 변화를 알려 드려요', color: '#12A57F', bg: colors.mint },
+        { icon: 'calendar-outline', title: '다가오는 일정', desc: '검진·초음파 일정을 미리 챙겨 드려요', color: '#12A57F', bg: colors.mint },
+        { icon: 'people-outline', title: '우리 아이 케어팀', desc: '보호자·담당 의료진과 기록을 함께 볼 수 있어요', color: '#7B72E0', bg: '#ECEBFC' },
+    ];
+    return (
+        <>
+            <Card>
+                <Text className="font-pretendard-bold text-[17px] text-ink">나의 임신 프로필</Text>
+                <View className="mt-[22px] items-center">
+                    <IconCircle name="add" size={80} color={colors.brand} />
+                    <Text className="mt-[24px] font-pretendard-bold text-[17px] text-ink">아직 등록된 임신 정보가 없어요</Text>
+                    <Text className="mt-[10px] text-center font-pretendard text-[13px] leading-[21px] text-muted">
+                        임신 정보를 등록하면 주차별 정보와{'\n'}검진 일정을 한눈에 볼 수 있어요.
+                    </Text>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => go('/pregnancies/new')}
+                        className="mt-[24px] h-[48px] w-full items-center justify-center rounded-full bg-brand active:opacity-80"
+                    >
+                        <Text className="font-pretendard-bold text-[15px] text-white">+ 임신 등록하기</Text>
+                    </Pressable>
+                </View>
+            </Card>
+            <Card>
+                <Text className="font-pretendard-bold text-[17px] text-ink">임신을 등록하면 이런 걸 볼 수 있어요</Text>
+                <View className="mt-[18px] gap-[16px]">
+                    {perks.map((perk) => (
+                        <View key={perk.title} className="flex-row items-center gap-[14px]">
+                            <IconCircle name={perk.icon} color={perk.color} bg={perk.bg} />
+                            <View className="flex-1">
+                                <Text className="font-pretendard-bold text-[14px] text-ink">{perk.title}</Text>
+                                <Text className="mt-[4px] font-pretendard text-[11.5px] text-muted">{perk.desc}</Text>
+                            </View>
+                        </View>
+                    ))}
+                </View>
+            </Card>
+        </>
+    );
+}
+
+function CareTeamCard() {
+    const dashboard = useQuery({ queryKey: ['my-dashboard'], queryFn: ({ signal }) => getMyDashboardApi(signal), retry: shouldRetry });
+    const care = useQuery({ queryKey: ['care-context'], queryFn: ({ signal }) => getCareContextApi(signal), retry: false });
+
+    const guardians = (dashboard.data?.guardians ?? []).filter((item) => item.approved);
+    const doctors = (care.data?.requests ?? []).filter((item) => item.status === 'APPROVED');
+    const members = [
+        ...guardians.map((item) => ({ key: `g${item.id}`, name: item.name, role: '보호자', mom: false })),
+        ...doctors.map((item, index) => ({ key: `d${item.id ?? index}`, name: item.doctor_name, role: item.doctor_hospital || '담당 의료진', mom: true })),
+    ];
+
+    return (
+        <Card>
+            <SectionHeader title="우리 아이 케어팀" onMore={() => go('/my/my-guardians')} />
+            <View className="mt-[16px] gap-[14px]">
+                {members.length === 0 && (
+                    <View className="items-center rounded-[14px] bg-[#F3F5F4] py-[22px]">
+                        <Text className="font-pretendard text-[13px] text-muted">연결된 보호자와 의료진이 없어요.</Text>
+                    </View>
+                )}
+                {members.slice(0, 3).map((member) => (
+                    <View key={member.key} className="flex-row items-center gap-[12px]">
+                        <IconCircle
+                            name={member.mom ? 'medkit-outline' : 'people-outline'}
+                            size={42}
+                            color={member.mom ? '#12A57F' : '#7B72E0'}
+                            bg={member.mom ? colors.mint : '#ECEBFC'}
+                        />
+                        <View className="flex-1">
+                            <Text numberOfLines={1} className="font-pretendard-bold text-[13px] text-ink">{member.name}</Text>
+                            <Text numberOfLines={1} className="mt-[3px] font-pretendard text-[11px] text-muted">{member.role}</Text>
+                        </View>
+                    </View>
+                ))}
+            </View>
+        </Card>
+    );
+}
+
+function PopularPosts() {
+    const query = useQuery({
+        queryKey: ['home-popular-posts'],
+        queryFn: ({ signal }) => getPosts({ category: 'all', sort: 'popular', page: 1, size: POPULAR_POOL }, signal),
+        retry: shouldRetry,
+    });
+    const posts = pickPopularPosts(query.data?.items ?? []);
+
+    return (
+        <Card>
+            <Text className="font-pretendard-bold text-[17px] text-ink">이런 글이 인기있어요</Text>
+            <Text className="mt-[6px] font-pretendard text-[12px] text-muted">다른 산모들의 관심사를 한눈에</Text>
+            <View className="mt-[20px] gap-[14px]">
+                {query.isPending && <Text className="py-[24px] text-center font-pretendard text-[13px] text-muted">불러오는 중이에요.</Text>}
+                {query.isError && (
+                    <Pressable onPress={() => void query.refetch()} className="items-center py-[24px]">
+                        <Text className="font-pretendard text-[13px] text-muted">인기글을 불러오지 못했어요. 다시 시도</Text>
+                    </Pressable>
+                )}
+                {query.isSuccess && posts.length === 0 && (
+                    <Text className="py-[24px] text-center font-pretendard text-[13px] text-muted">아직 인기글이 없어요.</Text>
+                )}
+                {posts.map((post, index) => (
+                    <Pressable
+                        key={post.id}
+                        accessibilityRole="button"
+                        onPress={() => go(`/community/${post.id}`)}
+                        className="flex-row items-center gap-[14px] active:opacity-70"
+                    >
+                        <View className="h-[76px] w-[76px] overflow-hidden rounded-[12px] bg-thumb">
+                            {post.thumbnailUrl ? (
+                                <Image source={{ uri: post.thumbnailUrl }} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+                            ) : (
+                                <View className="flex-1 items-center justify-center">
+                                    <Ionicons name="chatbubble-ellipses-outline" size={24} color={colors.faint} />
+                                </View>
+                            )}
+                        </View>
+                        <View className="min-w-0 flex-1">
+                            <View className="flex-row items-center gap-[6px]">
+                                <Text numberOfLines={1} className="shrink font-pretendard-bold text-[14px] text-ink">{post.title}</Text>
+                                {index === 0 && <Text className="font-pretendard-bold text-[10px] text-[#F26B4B]">HOT</Text>}
+                            </View>
+                            <Text className="mt-[8px] font-pretendard text-[11.5px] text-faint">
+                                <Text className="font-pretendard-bold text-brand-deep">{post.prefix || post.authorTag}</Text>
+                                {'  '}댓글 {post.commentCount} · 좋아요 {post.likeCount}
+                            </Text>
+                        </View>
+                    </Pressable>
+                ))}
+            </View>
+            <Pressable
+                accessibilityRole="button"
+                onPress={() => go('/community')}
+                className="mt-[18px] h-[44px] items-center justify-center rounded-full border border-outline bg-surface active:bg-field"
+            >
+                <Text className="font-pretendard-semibold text-[13px] text-ink">더보기 ›</Text>
+            </Pressable>
+        </Card>
+    );
+}
+
+function GuideInfo() {
+    const articles = guideArticles.slice(0, GUIDE_COUNT);
+    return (
+        <View className="rounded-[20px] bg-surface px-[16px] pb-[12px] pt-[24px]">
+            <SectionHeader title="새로 올라온 임신·지원 정보" onMore={() => go('/pregnancy-guide')} />
+            <Text className="mt-[6px] font-pretendard text-[12px] text-muted">최근 업데이트된 정보와 혜택을 모았어요</Text>
+            <View className="mt-[10px]">
+                {articles.map((article, index) => {
+                    const benefit = article.category === '지원 혜택';
+                    return (
+                        <Pressable
+                            key={article.id}
+                            accessibilityRole="button"
+                            onPress={() => go(`/pregnancy-guide?id=${encodeURIComponent(article.id)}`)}
+                            className={`flex-row items-center gap-[10px] py-[16px] active:opacity-70 ${index ? 'border-t border-line' : ''}`}
+                        >
+                            <View className="min-w-0 flex-1">
+                                <View className="flex-row items-center gap-[6px]">
+                                    <View className="rounded-[5px] px-[6px] py-[3px]" style={{ backgroundColor: benefit ? '#E6EEFD' : colors.mint }}>
+                                        <Text className="font-pretendard-bold text-[10.5px]" style={{ color: benefit ? '#3E6FD8' : '#12A57F' }}>
+                                            {article.category}
+                                        </Text>
+                                    </View>
+                                    <Text className="font-pretendard text-[10.5px] text-faint">{article.source.name}</Text>
+                                </View>
+                                <Text numberOfLines={2} className="mt-[8px] font-pretendard-bold text-[14px] text-ink">{article.title}</Text>
+                                <Text numberOfLines={2} className="mt-[6px] font-pretendard text-[11.5px] text-muted">{article.summary}</Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={14} color={colors.faint} />
+                        </Pressable>
+                    );
+                })}
+            </View>
+        </View>
+    );
+}
+
+/** 홈: 임신 요약, 다가오는 일정, 인기글, 임신·지원 정보 */
+export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnancyId?: string }) {
+    const insets = useSafeAreaInsets();
+    const now = new Date();
+
+    const current = useQuery({
+        queryKey: ['current-pregnancy'],
+        queryFn: async () => (await getCurrentPregnancyApi()).data,
+        // 주소로 임신이 정해졌으면 현재 임신을 따로 조회하지 않습니다.
+        enabled: routePregnancyId === undefined,
+        retry: shouldRetry,
+    });
+    const pregnancyId = routePregnancyId ?? current.data?.id;
+    const home = useQuery({
+        queryKey: ['pregnancy-home', pregnancyId],
+        queryFn: ({ signal }) => getPregnancyHomeApi(pregnancyId as number, signal),
+        enabled: pregnancyId !== undefined,
+        retry: shouldRetry,
+    });
+
+    const registered = pregnancyId !== undefined;
+    const data = home.data;
+    const title = registered ? (data?.fetuses.map((fetus) => fetus.fetus_name).join(' & ') || '우리 아기') : '반가워요!';
+    const dday = data ? daysUntil(data.due_date) : null;
+
+    return (
+        <View className="flex-1 items-center bg-canvas">
+            <View className="flex-1 bg-mint-soft" style={{ width: '100%', maxWidth: layout.maxWidth }}>
+                <ScrollView
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: 40 + insets.bottom }}
+                >
+                    <View className="flex-row items-end gap-[14px] px-[24px]">
+                        <View>
+                            <Text className="font-pretendard-medium text-[11px] tracking-[0.5px] text-body">{MONTHS[now.getMonth()]}</Text>
+                            <Text className="mt-[4px] font-pretendard-bold text-[21px] text-ink">{String(now.getDate()).padStart(2, '0')}</Text>
+                        </View>
+                        <Text numberOfLines={1} className="shrink font-pretendard-extrabold text-[32px] text-ink">{title}</Text>
+                    </View>
+
+                    {registered && data && (
+                        <>
+                            <View className="mt-[12px] flex-row px-[24px]">
+                                <View className="flex-row items-center gap-[6px] rounded-full bg-surface px-[12px] py-[6px]">
+                                    <Ionicons name="calendar-outline" size={13} color={colors['brand-deep']} />
+                                    <Text className="font-pretendard-semibold text-[12px] text-ink">예정일 {dotDate(data.due_date)}</Text>
+                                </View>
+                            </View>
+                            <View className="mt-[24px] flex-row items-end justify-end gap-[10px] px-[24px] pb-[18px]">
+                                <View className="items-end pb-[8px]">
+                                    <Text className="font-pretendard-medium text-[12px] text-body">{data.gestational_weeks}주 {data.gestational_days}일</Text>
+                                    <Text className="font-pretendard-bold text-[15px] text-ink">만나기까지</Text>
+                                </View>
+                                <Text className="font-pretendard-extrabold text-[52px] leading-[56px] text-ink">{dday}</Text>
+                                <Text className="pb-[6px] font-pretendard-bold text-[16px] text-ink">일</Text>
+                            </View>
+                        </>
+                    )}
+                    {!registered && <View className="h-[20px]" />}
+
+                    <View className="gap-[16px] px-[16px]">
+                        {current.isError && (
+                            <Pressable onPress={() => void current.refetch()} className="items-center rounded-[20px] bg-surface py-[28px]">
+                                <Text className="font-pretendard text-[13px] text-muted">임신 정보를 불러오지 못했어요. 다시 시도</Text>
+                            </Pressable>
+                        )}
+                        {current.isSuccess && !registered && <EmptyPregnancySection />}
+                        {registered && home.isError && (
+                            <Pressable onPress={() => void home.refetch()} className="items-center rounded-[20px] bg-surface py-[28px]">
+                                <Text className="font-pretendard text-[13px] text-muted">
+                                    {home.error.message} 다시 시도
+                                </Text>
+                            </Pressable>
+                        )}
+                        {data && (
+                            <>
+                                <PregnancySection home={data} />
+                                <CareTeamCard />
+                            </>
+                        )}
+                        <PopularPosts />
+                        <GuideInfo />
+                        <HelpBanner />
+                    </View>
+                </ScrollView>
+            </View>
+        </View>
+    );
+}

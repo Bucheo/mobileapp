@@ -26,3 +26,9 @@ export const uploadProfileImageApi = (uri: string) => {
         timeoutMs: 30_000,
     });
 };
+
+export type GuardianAction = 'accept' | 'reject' | 'remove';
+
+/** 보호자 요청을 수락·거절하거나 연결된 보호자를 제거합니다. */
+export const decideGuardianApi = (id: number, action: GuardianAction) =>
+    apiRequest<null>(`/users/me/dashboard/guardians/${id}`, { method: 'PATCH', body: { action } });

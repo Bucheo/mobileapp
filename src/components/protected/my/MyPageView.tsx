@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -305,7 +305,7 @@ export default function MyPageView() {
                             title="보호자 관리"
                             description={`연결된 보호자 ${approvedGuardians}명 · 초대와 요청을 관리해요`}
                             badge={pendingGuardians > 0 ? `새 요청 ${pendingGuardians}` : undefined}
-                            onPress={() => router.push('/my/guardians')}
+                            onPress={() => router.push('/my/my-guardians' as Href)}
                         />
                         <MenuCard
                             title="연결된 산모 관리"
