@@ -3,11 +3,14 @@ import { useCallback, useState } from 'react';
 import { BackHandler, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logoutApi } from '@/api/auth/auth.api';
+import { getCurrentPregnancyApi } from '@/api/pregnancies/pregnancy.api';
 import { colors } from '@/styles/tokens';
 
 
 export default function HomeScreen() {
     const [loggingOut, setLoggingOut] = useState(false);
+    const [pregnancyId, setPregnancyId] = useState<number | null>(null);
+    const [pregnancyLoading, setPregnancyLoading] = useState(true);
 
     // 홈에서는 이전 버튼으로 로그인 화면 등으로 돌아가지 않습니다. (안드로이드는 앱 종료, iOS는 뒤로 밀기 제스처 비활성화)
     useFocusEffect(
@@ -19,6 +22,38 @@ export default function HomeScreen() {
             return () => subscription.remove();
         }, []),
     );
+
+    // 화면에 다시 돌아올 때마다 현재 임신 정보를 확인해, 등록/수정 버튼 동작을 정합니다.
+    useFocusEffect(
+        useCallback(() => {
+            let active = true;
+            setPregnancyLoading(true);
+            getCurrentPregnancyApi()
+                .then((result) => {
+                    if (active) setPregnancyId(result.data?.id ?? null);
+                })
+                .catch(() => {
+                    if (active) setPregnancyId(null);
+                })
+                .finally(() => {
+                    if (active) setPregnancyLoading(false);
+                });
+            return () => {
+                active = false;
+            };
+        }, []),
+    );
+
+    const handlePregnancyPress = () => {
+        if (pregnancyId !== null) {
+            router.push({
+                pathname: '/pregnancies/[pregnancyId]/update',
+                params: { pregnancyId: String(pregnancyId) },
+            });
+        } else {
+            router.push('/pregnancies/new');
+        }
+    };
 
     const handleLogout = async () => {
         if (loggingOut) return;
@@ -56,11 +91,17 @@ export default function HomeScreen() {
 
                 <Pressable
                     accessibilityRole="button"
-                    onPress={() => router.push('/pregnancies/new')}
+                    accessibilityState={{ disabled: pregnancyLoading, busy: pregnancyLoading }}
+                    disabled={pregnancyLoading}
+                    onPress={handlePregnancyPress}
                     className="rounded-2xl border border-brand bg-white p-5 active:opacity-70"
                 >
                     <Text className="font-pretendard-bold text-base text-brand">
-                        임신 정보 등록
+                        {pregnancyLoading
+                            ? '임신 정보 확인 중...'
+                            : pregnancyId !== null
+                              ? '임신 정보 수정'
+                              : '임신 정보 등록'}
                     </Text>
                 </Pressable>
 
