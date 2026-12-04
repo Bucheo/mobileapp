@@ -4,6 +4,7 @@ import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 
 import { clearTokens, getAccessToken, saveTokens } from '@/lib/authToken';
+import { useAuthStore } from '@/stores/useAuthStore';
 import type { AppTokenDTO, SocialJoinRequestDTO } from '@/types/auth/auth.type';
 import type { ApiResponseDTO } from '@/types/common/common.type';
 
@@ -70,6 +71,8 @@ export const socialLoginApi = async (provider: SocialProvider): Promise<SocialLo
 
     if (params.login_code) {
         await saveTokens(await exchangeLoginCodeApi(params.login_code));
+        // 로그인 상태로 바꾸면 루트 레이아웃이 로그인 화면을 걷어내고 홈을 한 번만 보여줍니다.
+        useAuthStore.getState().setAuthenticated();
         return { type: 'success' };
     }
     if (params.pending_token) return { type: 'onboarding', params };
@@ -119,5 +122,6 @@ export const logoutApi = async (): Promise<void> => {
         // 네트워크 오류 등은 무시하고 로컬 로그아웃을 진행합니다.
     } finally {
         await clearTokens();
+        useAuthStore.getState().setUnauthenticated();
     }
 };
