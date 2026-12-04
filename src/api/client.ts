@@ -45,7 +45,7 @@ export class ApiError extends Error {
 type QueryParams = Record<string, string | number | undefined>;
 
 interface RequestOptions {
-    method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     query?: QueryParams;
     /** FormData 면 파일 업로드(multipart)로, 그 밖의 값은 JSON 으로 보냅니다. */
     body?: unknown;
@@ -124,6 +124,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     } catch (error) {
         // 화면을 벗어나 취소한 요청은 그대로 전달합니다.
         if (error instanceof ApiError || signal?.aborted) throw error;
+        // 원인 파악을 위해 개발 중에는 실제 오류를 콘솔에 남깁니다.
+        if (__DEV__) console.warn(`[api] ${method} ${url} 실패`, error);
+        // 서버가 제한 시간 안에 응답하지 않은 경우는 연결 실패와 구분해 알립니다.
+        if (controller.signal.aborted) throw new ApiError('서버 응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.');
         throw new ApiError('서버에 연결하지 못했어요. 네트워크 상태를 확인해 주세요.');
     } finally {
         clearTimeout(timer);

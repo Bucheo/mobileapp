@@ -11,7 +11,6 @@ import type { BoardId, FeedTab } from '@/types/community/community.type';
 import CategoryList from './CategoryList';
 import CommunityHeader from './CommunityHeader';
 import CommunityLayout from './CommunityLayout';
-import CommunityTabBar from './CommunityTabBar';
 import DailyQuoteCard from './DailyQuoteCard';
 import JoinPromoBanner from './JoinPromoBanner';
 import PopularPosts from './PopularPosts';
@@ -145,8 +144,6 @@ export default function CommunityPage() {
                     <WritePostButton />
                 </View>
             </View>
-
-            <CommunityTabBar />
         </CommunityLayout>
     );
 }

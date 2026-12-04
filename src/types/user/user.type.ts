@@ -1,0 +1,46 @@
+/** 마이페이지(GET /users/me/dashboard) 응답 */
+export interface PregnancySummary {
+    id: number;
+    names: string[];
+    active: boolean;
+    status: string;
+    /** 임신 중인 경우의 임신 일수 */
+    days: number | null;
+    due_date: string | null;
+    created_at: string;
+    ended_on: string | null;
+    reference_date: string;
+}
+
+export interface MyDashboard {
+    user_profile_image_url: string | null;
+    profile: {
+        user_name: string;
+        user_nickname: string;
+        user_email: string;
+        user_phone: string;
+        user_birth: string;
+        user_provider: string;
+        user_created_at: string;
+        user_code: string;
+    };
+    pregnancies: PregnancySummary[];
+    guardians: {
+        id: number;
+        name: string;
+        names: string[];
+        approved: boolean;
+        approved_at: string | null;
+    }[];
+    linked: { id: number; name: string; approved_at: string | null; pregnancy: PregnancySummary }[];
+}
+
+/** GET /pregnancies/care-context */
+export interface CareContext {
+    requests: { id?: number; doctor_name: string; doctor_hospital: string; status: string }[];
+}
+
+export interface ProfileEditPayload {
+    user_nickname: string;
+    user_phone: string;
+}
