@@ -55,6 +55,15 @@ export default function HomeScreen() {
         }
     };
 
+    // 임신 정보가 있으면 그 임신의 홈으로, 없으면 임신 정보가 없는 홈으로 갑니다.
+    const handleHomePress = () => {
+        if (pregnancyId !== null) {
+            router.push({ pathname: '/pregnancies/[pregnancyId]', params: { pregnancyId: String(pregnancyId) } });
+        } else {
+            router.push('/pregnancies');
+        }
+    };
+
     const handleLogout = async () => {
         if (loggingOut) return;
         setLoggingOut(true);
@@ -71,10 +80,20 @@ export default function HomeScreen() {
 
                 <Pressable
                     accessibilityRole="button"
-                    onPress={() => router.push('/community')}
+                    accessibilityState={{ disabled: pregnancyLoading, busy: pregnancyLoading }}
+                    disabled={pregnancyLoading}
+                    onPress={handleHomePress}
                     className="rounded-2xl bg-brand p-5 active:opacity-70"
                 >
-                    <Text className="font-pretendard-bold text-base text-white">
+                    <Text className="font-pretendard-bold text-base text-white">홈</Text>
+                </Pressable>
+
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push('/community')}
+                    className="rounded-2xl border border-brand bg-white p-5 active:opacity-70"
+                >
+                    <Text className="font-pretendard-bold text-base text-brand">
                         커뮤니티
                     </Text>
                 </Pressable>

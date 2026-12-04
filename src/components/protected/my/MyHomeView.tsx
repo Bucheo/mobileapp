@@ -8,14 +8,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getPosts } from '@/api/community/communityFeed.api';
 import { getPregnancyHomeApi } from '@/api/pregnancies/pregnancy-home.api';
-import { getCurrentPregnancyApi } from '@/api/pregnancies/pregnancy.api';
 import { getCareContextApi, getMyDashboardApi } from '@/api/user/user.api';
 import HelpBanner from '@/components/protected/facilities/HelpBanner';
+import HomeHeader from '@/components/protected/my/HomeHeader';
 import { guideArticles } from '@/lib/protected/pregnancy-guide/guide-articles';
 import { shouldRetry } from '@/lib/query';
 import { colors, layout } from '@/styles/tokens';
 import type { PostFeedItemResponse } from '@/types/community/communityFeed.type';
 import type { PregnancyHomeDTO } from '@/types/pregnancy/pregnancy-home.type';
+
+const babyImage = require('@/assets/images/pregnancy/home-baby.png');
 
 const POPULAR_COUNT = 3;
 /** 인기글을 고르기 위해 서버에서 한 번에 가져올 글 수 */
@@ -118,7 +120,6 @@ function PregnancySection({ home }: { home: PregnancyHomeDTO }) {
             <View className="flex-row rounded-[20px] bg-surface px-[8px] py-[16px]">
                 <Stat icon="heart-outline" color="#EE5A75" bg="#FDE8EC" label="증상일지" value={home.counts.symptom_records} />
                 <Stat icon="document-text-outline" color="#12A57F" bg={colors.mint} label="병원 기록" value={home.counts.prenatal_records} />
-                <Stat icon="camera-outline" color="#E8A21C" bg="#FFF2D6" label="사진" value={home.counts.photos} />
                 <Stat icon="calendar-outline" color="#4F7BE8" bg="#E6EEFD" label="이달 일정" value={home.counts.month_schedules} />
             </View>
 
@@ -128,21 +129,32 @@ function PregnancySection({ home }: { home: PregnancyHomeDTO }) {
                     지금 {babyNames || '아기'}는
                 </Text>
                 <Text className="mt-[6px] font-pretendard-extrabold text-[21px] text-ink">{weeks} 이에요</Text>
-                <View className="mx-[12px] mt-[26px] h-[44px]">
-                    <View
-                        className="absolute top-0 items-center"
-                        style={{ left: `${progress}%`, transform: [{ translateX: -32 }], width: 64 }}
-                    >
-                        <View className="rounded-full bg-ink px-[10px] py-[5px]">
-                            <Text className="font-pretendard-bold text-[12px] text-white">{weeks}</Text>
+                <View className="mx-[12px] mt-[22px]">
+                    {/* 폭이 0인 칸 위에 말풍선과 동그라미를 가운데 맞춰, 진행률 위치에 정확히 놓습니다. */}
+                    <View className="h-[36px] flex-row">
+                        <View style={{ flex: progress }} />
+                        <View className="w-0">
+                            {/* 폭 0인 칸 안에서는 글자가 눌리므로, 넉넉한 폭을 절대 위치로 잡고 가운데 정렬합니다. */}
+                            <View className="absolute top-0 items-center" style={{ left: -50, width: 100 }}>
+                                <View className="rounded-full bg-ink px-[10px] py-[5px]">
+                                    <Text numberOfLines={1} className="font-pretendard-bold text-[12px] text-white">{weeks}</Text>
+                                </View>
+                                <View className="h-[8px] w-[8px] bg-ink" style={{ marginTop: -4, transform: [{ rotate: '45deg' }] }} />
+                            </View>
+                        </View>
+                        <View style={{ flex: 100 - progress }} />
+                    </View>
+                    <View className="mt-[2px] h-[22px] justify-center">
+                        <View className="h-[5px] rounded-[3px] bg-line-strong" />
+                        <View className="absolute left-0 h-[5px] rounded-[3px] bg-brand" style={{ width: `${progress}%` }} />
+                        <View className="absolute left-0 right-0 flex-row">
+                            <View style={{ flex: progress }} />
+                            <View className="w-0 items-center">
+                                <View className="h-[22px] w-[22px] rounded-full border-[3px] border-brand bg-surface" />
+                            </View>
+                            <View style={{ flex: 100 - progress }} />
                         </View>
                     </View>
-                    <View className="absolute left-0 right-0 top-[30px] h-[5px] rounded-[3px] bg-line-strong" />
-                    <View className="absolute left-0 top-[30px] h-[5px] rounded-[3px] bg-brand" style={{ width: `${progress}%` }} />
-                    <View
-                        className="absolute top-[21px] h-[22px] w-[22px] rounded-full border-[3px] border-brand bg-surface"
-                        style={{ left: `${progress}%`, marginLeft: -11 }}
-                    />
                 </View>
                 <View className="mt-[6px] flex-row justify-between px-[4px]">
                     {['1주', '10주', '20주', '30주', '40주'].map((label) => (
@@ -353,6 +365,7 @@ function GuideInfo() {
                                         </Text>
                                     </View>
                                     <Text className="font-pretendard text-[10.5px] text-faint">{article.source.name}</Text>
+                                    {index === 0 && <Text className="font-pretendard-bold text-[10px] text-[#F05A5A]">NEW</Text>}
                                 </View>
                                 <Text numberOfLines={2} className="mt-[8px] font-pretendard-bold text-[14px] text-ink">{article.title}</Text>
                                 <Text numberOfLines={2} className="mt-[6px] font-pretendard text-[11.5px] text-muted">{article.summary}</Text>
@@ -366,22 +379,16 @@ function GuideInfo() {
     );
 }
 
-/** 홈: 임신 요약, 다가오는 일정, 인기글, 임신·지원 정보 */
+/** 홈: 임신 요약, 다가오는 일정, 인기글, 임신·지원 정보. pregnancyId 가 없으면 임신 정보가 없는 버전입니다. */
 export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnancyId?: string }) {
     const insets = useSafeAreaInsets();
     const now = new Date();
 
-    const current = useQuery({
-        queryKey: ['current-pregnancy'],
-        queryFn: async () => (await getCurrentPregnancyApi()).data,
-        // 주소로 임신이 정해졌으면 현재 임신을 따로 조회하지 않습니다.
-        enabled: routePregnancyId === undefined,
-        retry: shouldRetry,
-    });
-    const pregnancyId = routePregnancyId ?? current.data?.id;
+    // 주소로 임신이 정해지면 임신 정보가 있는 화면, 없으면 임신 정보가 없는 화면입니다.
+    const pregnancyId = routePregnancyId;
     const home = useQuery({
         queryKey: ['pregnancy-home', pregnancyId],
-        queryFn: ({ signal }) => getPregnancyHomeApi(pregnancyId as number, signal),
+        queryFn: ({ signal }) => getPregnancyHomeApi(pregnancyId as string, signal),
         enabled: pregnancyId !== undefined,
         retry: shouldRetry,
     });
@@ -390,13 +397,17 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
     const data = home.data;
     const title = registered ? (data?.fetuses.map((fetus) => fetus.fetus_name).join(' & ') || '우리 아기') : '반가워요!';
     const dday = data ? daysUntil(data.due_date) : null;
+    const bubble = registered
+        ? `${data?.gestational_weeks ?? ''}주차, 엄마 목소리가${'\n'}들리기 시작했어요!`
+        : `임신 정보를 등록하면${'\n'}매주 아기 소식을 전해드릴게요!`;
 
     return (
         <View className="flex-1 items-center bg-canvas">
             <View className="flex-1 bg-mint-soft" style={{ width: '100%', maxWidth: layout.maxWidth }}>
+                <HomeHeader pregnancyId={pregnancyId} />
                 <ScrollView
                     showsVerticalScrollIndicator={false}
-                    contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: 40 + insets.bottom }}
+                    contentContainerStyle={{ paddingTop: 12, paddingBottom: 40 + insets.bottom }}
                 >
                     <View className="flex-row items-end gap-[14px] px-[24px]">
                         <View>
@@ -407,32 +418,44 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
                     </View>
 
                     {registered && data && (
-                        <>
-                            <View className="mt-[12px] flex-row px-[24px]">
-                                <View className="flex-row items-center gap-[6px] rounded-full bg-surface px-[12px] py-[6px]">
-                                    <Ionicons name="calendar-outline" size={13} color={colors['brand-deep']} />
-                                    <Text className="font-pretendard-semibold text-[12px] text-ink">예정일 {dotDate(data.due_date)}</Text>
-                                </View>
+                        <View className="mt-[12px] flex-row px-[24px]">
+                            <View className="flex-row items-center gap-[6px] rounded-full bg-surface px-[12px] py-[6px]">
+                                <Ionicons name="calendar-outline" size={13} color={colors['brand-deep']} />
+                                <Text className="font-pretendard-semibold text-[12px] text-ink">예정일 {dotDate(data.due_date)}</Text>
                             </View>
-                            <View className="mt-[24px] flex-row items-end justify-end gap-[10px] px-[24px] pb-[18px]">
-                                <View className="items-end pb-[8px]">
-                                    <Text className="font-pretendard-medium text-[12px] text-body">{data.gestational_weeks}주 {data.gestational_days}일</Text>
-                                    <Text className="font-pretendard-bold text-[15px] text-ink">만나기까지</Text>
-                                </View>
-                                <Text className="font-pretendard-extrabold text-[52px] leading-[56px] text-ink">{dday}</Text>
-                                <Text className="pb-[6px] font-pretendard-bold text-[16px] text-ink">일</Text>
-                            </View>
-                        </>
+                        </View>
                     )}
-                    {!registered && <View className="h-[20px]" />}
+
+                    <View className="mt-[4px] h-[310px]">
+                        <View className="absolute left-1/2 top-[20px] h-[272px] w-[272px] rounded-full bg-white/35" style={{ marginLeft: -136 }} />
+                        <View className="absolute left-1/2 top-[50px] h-[212px] w-[212px] rounded-full bg-white/75" style={{ marginLeft: -106 }} />
+                        <View
+                            className="absolute left-1/2 top-[59px] h-[194px] w-[194px] items-center justify-center overflow-hidden rounded-full"
+                            style={{ marginLeft: -97 }}
+                        >
+                            <Image source={babyImage} contentFit="contain" accessibilityLabel="아기 캐릭터" style={{ width: 194, height: 194 }} />
+                        </View>
+                        <View className="absolute right-[16px] top-0 items-center">
+                            <View className="rounded-[14px] bg-brand px-[14px] py-[9px]">
+                                <Text className="text-center font-pretendard-semibold text-[13px] leading-[18px] text-white">{bubble}</Text>
+                            </View>
+                            <View className="mr-[62px] h-[14px] w-[14px] self-end rounded-[2px] bg-brand" style={{ marginTop: -7, transform: [{ rotate: '45deg' }] }} />
+                        </View>
+                    </View>
+
+                    {registered && data && (
+                        <View className="-mt-[4px] flex-row items-end justify-end gap-[10px] px-[24px] pb-[18px]">
+                            <View className="items-end pb-[8px]">
+                                <Text className="font-pretendard-medium text-[12px] text-body">{data.gestational_weeks}주 {data.gestational_days}일</Text>
+                                <Text className="font-pretendard-bold text-[15px] text-ink">만나기까지</Text>
+                            </View>
+                            <Text className="font-pretendard-extrabold text-[52px] leading-[56px] text-ink">{dday}</Text>
+                            <Text className="pb-[6px] font-pretendard-bold text-[16px] text-ink">일</Text>
+                        </View>
+                    )}
 
                     <View className="gap-[16px] px-[16px]">
-                        {current.isError && (
-                            <Pressable onPress={() => void current.refetch()} className="items-center rounded-[20px] bg-surface py-[28px]">
-                                <Text className="font-pretendard text-[13px] text-muted">임신 정보를 불러오지 못했어요. 다시 시도</Text>
-                            </Pressable>
-                        )}
-                        {current.isSuccess && !registered && <EmptyPregnancySection />}
+                        {!registered && <EmptyPregnancySection />}
                         {registered && home.isError && (
                             <Pressable onPress={() => void home.refetch()} className="items-center rounded-[20px] bg-surface py-[28px]">
                                 <Text className="font-pretendard text-[13px] text-muted">
@@ -451,6 +474,26 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
                         <HelpBanner />
                     </View>
                 </ScrollView>
+
+                {/* 스크롤해도 오른쪽 아래(푸터 바로 위)에 떠 있는 바로가기 버튼 */}
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="주변 산부인과 찾기"
+                    onPress={() => router.push('/facilities')}
+                    className="absolute bottom-[16px] right-[16px] h-[84px] w-[84px] items-center justify-center rounded-full bg-brand active:opacity-80"
+                    style={{
+                        shadowColor: '#000',
+                        shadowOpacity: 0.15,
+                        shadowRadius: 6,
+                        shadowOffset: { width: 0, height: 2 },
+                        elevation: 4,
+                    }}
+                >
+                    <Ionicons name="map-outline" size={24} color="#FFFFFF" />
+                    <Text className="mt-[4px] text-center font-pretendard-bold text-[11px] leading-[14px] text-white">
+                        {'주변 산부인과\n찾기'}
+                    </Text>
+                </Pressable>
             </View>
         </View>
     );
