@@ -56,8 +56,8 @@ export default function LoginScreen() {
         setError(null);
         try {
             const result = await socialLoginApi(provider);
-            if (result.type === 'success') router.replace('/');
-            else if (result.type === 'onboarding')
+            // 로그인 성공 시 화면 전환은 루트 레이아웃(Stack.Protected)이 처리하므로 직접 이동하지 않습니다.
+            if (result.type === 'onboarding')
                 router.replace({ pathname: '/onboarding', params: result.params });
         } catch (e) {
             setError(e instanceof Error ? e.message : '로그인에 실패했어요. 다시 시도해 주세요.');

@@ -23,8 +23,8 @@ export default function HomeScreen() {
     const handleLogout = async () => {
         if (loggingOut) return;
         setLoggingOut(true);
+        // 토큰 삭제 후 로그아웃 상태로 바뀌면 루트 레이아웃이 로그인 화면으로 보냅니다.
         await logoutApi();
-        router.replace('/login');
     };
 
     return (

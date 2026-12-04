@@ -63,22 +63,15 @@ export interface NewFormValues {
     history: History;
 }
 
-interface ValidateOptions {
-    /** 오류 문구에 쓰는 동작 이름 ("등록", "수정") */
-    action: '등록' | '수정';
-    /**
-     * 마지막 생리 시작일 기준 43주 이상을 막을지 여부. 기본 true.
-     * 수정 화면은 서버와 같이 기준일을 바꿨을 때만 막습니다. (기준일이 그대로면 다른 항목은 계속 고칠 수 있어야 합니다)
-     */
-    checkLmpLimit?: boolean;
-}
-
 type Validated = { lmp: Date; weekCount: number | null; dayCount: number };
 
-/** 등록·수정이 함께 쓰는 입력값 검증. 문제가 있으면 안내 문구를 돌려줍니다. */
+/**
+ * 등록·수정이 함께 쓰는 입력값 검증. 문제가 있으면 안내 문구를 돌려줍니다.
+ * action 은 오류 문구에 쓰는 동작 이름입니다. 웹 프론트와 같이 수정할 때도 마지막 생리 시작일 기준 43주 이상을 항상 막습니다.
+ */
 const validateForm = (
     values: NewFormValues,
-    { action, checkLmpLimit = true }: ValidateOptions,
+    action: '등록' | '수정',
 ): Validated | { error: string } => {
     const { weeks, days, lmp, babies } = values;
 
@@ -89,7 +82,7 @@ const validateForm = (
     if (weekCount !== null && (weekCount < 0 || weekCount > MAX_GESTATIONAL_WEEKS)) {
         return { error: `임신 주수가 43주 이상이면 ${action}할 수 없어요. 0~42주 사이로 입력해 주세요.` };
     }
-    if (checkLmpLimit && getLmpGestation(lmp).weeks > MAX_GESTATIONAL_WEEKS) {
+    if (getLmpGestation(lmp).weeks > MAX_GESTATIONAL_WEEKS) {
         return { error: `마지막 생리 시작일 기준 임신 주수가 43주 이상이라 ${action}할 수 없어요. 날짜를 다시 확인해 주세요.` };
     }
     if (dayCount > 6) return { error: '일수는 0~6일 사이로 입력해 주세요.' };
@@ -106,7 +99,7 @@ const toFetusGender = (gender: GenderIndex): FetusGender => (gender === -1 ? 'UN
 export const buildCreateRequest = (
     values: NewFormValues,
 ): { dto: PregnancyCreateRequestDTO } | { error: string } => {
-    const checked = validateForm(values, { action: '등록' });
+    const checked = validateForm(values, '등록');
     if ('error' in checked) return checked;
     const { lmp, weekCount, dayCount } = checked;
     const { babies, history } = values;
@@ -128,9 +121,6 @@ export const buildCreateRequest = (
         },
     };
 };
-
-const isSameDay = (a: Date, b: Date) =>
-    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 /** 서버의 태아 정보를 입력 폼 형태로 바꿉니다. 새로 추가하는 태아 id 와 겹치지 않도록 서버 id 를 그대로 씁니다. */
 export const toBabyForm = (fetus: FetusVO): BabyForm => ({
@@ -164,10 +154,7 @@ export const buildUpdateRequest = (
     pregnancy: PregnancyVO,
     existingFetusIds: ReadonlySet<number>,
 ): { dto: PregnancyUpdateRequestDTO } | { error: string } => {
-    const savedLmp = new Date(pregnancy.pregnancy_gestational_reference);
-    const lmpChanged = !values.lmp || Number.isNaN(savedLmp.getTime()) || !isSameDay(values.lmp, savedLmp);
-
-    const checked = validateForm(values, { action: '수정', checkLmpLimit: lmpChanged });
+    const checked = validateForm(values, '수정');
     if ('error' in checked) return checked;
     const { lmp, weekCount, dayCount } = checked;
     const { babies, history } = values;
@@ -177,8 +164,7 @@ export const buildUpdateRequest = (
             // 주·일 입력란의 값이 있으면 그대로 저장(우선)되고, 비워 두면 서버가 마지막 생리 시작일로 자동 계산합니다.
             pregnancy_gestational_weeks: weekCount,
             pregnancy_gestational_days: weekCount === null ? null : dayCount,
-            // 날짜를 바꾸지 않았으면 저장된 값을 그대로 보내 시각까지 보존합니다.
-            pregnancy_gestational_reference: lmpChanged ? lmp.toISOString() : pregnancy.pregnancy_gestational_reference,
+            pregnancy_gestational_reference: lmp.toISOString(),
             pregnancy_due_date: pregnancy.pregnancy_due_date,
             pregnancy_miscarriage: history[0],
             pregnancy_previous_birth: history[1],
