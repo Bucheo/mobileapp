@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { openSymptomDiary } from '@/components/protected/symptom/openSymptomDiary';
 import { cn } from '@/lib/utils';
 import { colors } from '@/styles/tokens';
 
@@ -35,7 +36,8 @@ const DEFAULT_ITEMS: readonly BottomNavigationItem[] = [
         renderIcon: (color) => <Ionicons name="document-text-outline" size={22} color={color} />,
     },
     { key: 'shop', label: '베이비샵', renderIcon: feather('shopping-bag') },
-    { key: 'symptoms', label: '증상일지', renderIcon: feather('heart') },
+    // 증상일지: 현재 임신 정보를 조회해 목록(없으면 임신 등록)으로 이동합니다.
+    { key: 'symptoms', label: '증상일지', renderIcon: feather('heart'), onPress: openSymptomDiary },
     { key: 'community', label: '커뮤니티', renderIcon: feather('message-square'), href: '/community' },
 ];
 
