@@ -1,5 +1,6 @@
+import { Feather } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { Linking, ScrollView, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 
@@ -21,10 +22,17 @@ import type { FacilityFilter } from "@/types/facilities/facilities.type";
 const FILTERS: { value: FacilityFilter; label: string }[] = [
     { value: "all", label: "전체" },
     { value: "delivery", label: "분만 가능" },
-    { value: "nestep", label: "NESTEP 의료진 소속" },
+    { value: "nestep", label: "NESTEP" },
+];
+
+const MAP_LEGEND = [
+    { label: "분만 가능", color: colors["map-delivery"] },
+    { label: "NESTEP 의료진 소속", color: colors["map-nestep"] },
+    { label: "두 조건 모두", color: colors["map-both"] },
 ];
 
 export default function FacilitiesScreen() {
+    const [legendOpen, setLegendOpen] = useState(false);
     const [mapInteracting, setMapInteracting] = useState(false);
     const [filter, setFilter] = useState<FacilityFilter>("all");
     const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -89,34 +97,44 @@ export default function FacilitiesScreen() {
                 canCancelContentTouches={false}
                 keyboardShouldPersistTaps="handled"
             >
-                <View style={{ gap: 8 }}>
-                    <Text style={{ color: colors.muted }}>
-                        지도에서 의료기관을 선택해 정보를 확인하세요.
-                    </Text>
+                <View className="relative z-10 flex-row items-center gap-2">
+                    <View className="flex-1 flex-row flex-wrap items-center gap-2">
+                        {FILTERS.map((item) => (
+                            <FilterChip
+                                key={item.value}
+                                label={item.label}
+                                selected={filter === item.value}
+                                onPress={() => {
+                                    setFilter(item.value);
+                                    setSelectedId(null);
+                                    setLegendOpen(false);
+                                }}
+                            />
+                        ))}
+                    </View>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="지도 핀 안내"
+                        accessibilityState={{ expanded: legendOpen }}
+                        onPress={() => setLegendOpen((open) => !open)}
+                        className="h-11 w-11 shrink-0 items-center justify-center rounded-full active:bg-field"
+                    >
+                        <Feather name="help-circle" size={21} color={colors.ink} />
+                    </Pressable>
+                    {legendOpen && (
+                        <View className="absolute right-0 top-full z-10 mt-2 w-[200px] max-w-full gap-2.5 rounded-xl border border-line-strong bg-surface p-3 shadow-md">
+                            <Text className="font-pretendard-semibold text-[13px] text-ink">
+                                지도 핀 안내
+                            </Text>
+                            {MAP_LEGEND.map(({ label, color }) => (
+                                <View key={label} className="flex-row items-center gap-2">
+                                    <Feather name="map-pin" size={16} color={color} />
+                                    <Text className="font-pretendard text-[12px] text-body">{label}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    )}
                 </View>
-
-                <View
-                    style={{
-                        flexDirection: "row",
-                        flexWrap: "wrap",
-                        gap: 8,
-                    }}>
-                    {FILTERS.map((item) => (
-                        <FilterChip
-                            key={item.value}
-                            label={item.label}
-                            selected={filter === item.value}
-                            onPress={() => {
-                                setFilter(item.value);
-                                setSelectedId(null);
-                            }}
-                        />
-                    ))}
-                </View>
-
-                <Text style={{ color: colors.muted, fontSize: 12 }}>
-                    초록: 분만 가능 · 파랑: NESTEP · 보라: 두 조건 모두
-                </Text>
 
                 <View
                     style={{
@@ -129,6 +147,7 @@ export default function FacilitiesScreen() {
                     }}>
                     <KakaoMap
                         facilities={facilities}
+                        selectedId={selected?.id ?? null}
                         onSelect={setSelectedId}
                         onInteractionChange={setMapInteracting}
                     />

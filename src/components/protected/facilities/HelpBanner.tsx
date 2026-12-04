@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Image as NativeImage } from 'react-native';
 
-const helpBanner = require('@/assets/images/banners/help_banner.png');
+const helpBanner = require('@/assets/images/banners/help_banner_hd.png');
 const bannerSize = NativeImage.resolveAssetSource(helpBanner);
 
 export default function HelpBanner() {
@@ -18,7 +18,7 @@ export default function HelpBanner() {
             style={{
                 width: '100%',
                 aspectRatio: width / height,
-                borderRadius: 16,
+                borderRadius: 20,
                 overflow: 'hidden',
             }}
         />
