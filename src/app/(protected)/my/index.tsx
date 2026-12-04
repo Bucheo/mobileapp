@@ -1,6 +1,5 @@
-import ComingSoon from '@/components/common/ComingSoon';
+import MyPageView from '@/components/protected/my/MyPageView';
 
-/** TODO: 화면을 구현하면 임시 화면을 교체합니다. */
 export default function MyScreen() {
-    return <ComingSoon title="마이페이지" />;
+    return <MyPageView />;
 }

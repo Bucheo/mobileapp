@@ -107,6 +107,16 @@ export default function HomeScreen() {
 
                 <Pressable
                     accessibilityRole="button"
+                    onPress={() => router.push('/my')}
+                    className="rounded-2xl border border-brand bg-white p-5 active:opacity-70"
+                >
+                    <Text className="font-pretendard-bold text-base text-brand">
+                        마이페이지
+                    </Text>
+                </Pressable>
+
+                <Pressable
+                    accessibilityRole="button"
                     accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
                     disabled={loggingOut}
                     onPress={handleLogout}

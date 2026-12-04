@@ -1,0 +1,28 @@
+import { File } from 'expo-file-system';
+
+import { apiRequest } from '@/api/client';
+import type { CareContext, MyDashboard, ProfileEditPayload } from '@/types/user/user.type';
+
+export const getMyDashboardApi = (signal?: AbortSignal) =>
+    apiRequest<MyDashboard>('/users/me/dashboard', { signal });
+
+export const getCareContextApi = (signal?: AbortSignal) =>
+    apiRequest<CareContext>('/pregnancies/care-context', { signal });
+
+/** 닉네임과 휴대폰 번호(숫자만)를 수정합니다. */
+export const updateProfileApi = (payload: ProfileEditPayload) =>
+    apiRequest<null>('/users/me/dashboard/profile', { method: 'PATCH', body: payload });
+
+/**
+ * 프로필 사진을 올리고 표시용 주소를 돌려받습니다.
+ * Expo 의 fetch 는 { uri, name, type } 객체를 지원하지 않으므로 expo-file-system 의 File 로 보냅니다.
+ */
+export const uploadProfileImageApi = (uri: string) => {
+    const form = new FormData();
+    form.append('file', new File(uri) as unknown as Blob);
+    return apiRequest<{ user_profile_image_url: string }>('/users/me/dashboard/profile-image', {
+        method: 'PUT',
+        body: form,
+        timeoutMs: 30_000,
+    });
+};
