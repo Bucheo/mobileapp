@@ -62,7 +62,6 @@ export default function CalendarGrid({ year, month, selectedKey, todayKey, filte
                                         borderRadius: 10,
                                         borderWidth: 1,
                                         borderColor: selected ? colors.brand : 'transparent',
-                                        backgroundColor: selected ? colors.surface : kinds.length > 0 ? colors['mint-soft'] : 'transparent',
                                     }}
                                 >
                                     <View
@@ -74,18 +73,16 @@ export default function CalendarGrid({ year, month, selectedKey, todayKey, filte
                                             overflow: 'hidden',
                                             alignItems: 'center',
                                             justifyContent: 'center',
-                                            backgroundColor: selected ? colors.brand : 'transparent',
+                                            backgroundColor: today ? colors.brand : 'transparent',
                                         }}
                                     >
                                         <Text
                                             className={`font-pretendard-bold text-[13px] ${
-                                                selected
+                                                today
                                                     ? 'text-white'
                                                     : !cell.inMonth
                                                       ? 'text-disabled'
-                                                      : today
-                                                        ? 'text-brand-deep'
-                                                        : weekdayColor(column)
+                                                      : weekdayColor(column)
                                             }`}
                                         >
                                             {cell.day}
