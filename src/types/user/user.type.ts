@@ -36,8 +36,29 @@ export interface MyDashboard {
 }
 
 /** GET /pregnancies/care-context */
+export interface CareRequest {
+    id: number;
+    pregnancy_id: number;
+    doctor_id: number;
+    doctor_name: string;
+    doctor_hospital: string;
+    /** PENDING | APPROVED | REJECTED | CANCELLED | REVOKED */
+    status: string;
+    doctor_available: boolean;
+    requested_at: string;
+    approved_at: string | null;
+}
+
 export interface CareContext {
-    requests: { id?: number; doctor_name: string; doctor_hospital: string; status: string }[];
+    pregnancies: { id: number; baby_names: string[]; due_date: string | null }[];
+    requests: CareRequest[];
+}
+
+/** GET /pregnancies/doctors */
+export interface DoctorSearchItem {
+    id: number;
+    doctor_name: string;
+    doctor_hospital: string;
 }
 
 export interface ProfileEditPayload {

@@ -11,6 +11,7 @@ import { getPregnancyHomeApi } from '@/api/pregnancies/pregnancy-home.api';
 import { getCareContextApi, getMyDashboardApi } from '@/api/user/user.api';
 import HelpBanner from '@/components/protected/facilities/HelpBanner';
 import HomeHeader from '@/components/protected/my/HomeHeader';
+import { getBabyMessage } from '@/lib/protected/pregnancy/baby-message';
 import { guideArticles } from '@/lib/protected/pregnancy-guide/guide-articles';
 import { shouldRetry } from '@/lib/query';
 import { colors, layout } from '@/styles/tokens';
@@ -398,7 +399,7 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
     const title = registered ? (data?.fetuses.map((fetus) => fetus.fetus_name).join(' & ') || '우리 아기') : '반가워요!';
     const dday = data ? daysUntil(data.due_date) : null;
     const bubble = registered
-        ? `${data?.gestational_weeks ?? ''}주차, 엄마 목소리가${'\n'}들리기 시작했어요!`
+        ? `${data?.gestational_weeks ?? ''}주차, ${getBabyMessage(data?.gestational_weeks ?? 1)}`
         : `임신 정보를 등록하면${'\n'}매주 아기 소식을 전해드릴게요!`;
 
     return (
@@ -436,7 +437,7 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
                             <Image source={babyImage} contentFit="contain" accessibilityLabel="아기 캐릭터" style={{ width: 194, height: 194 }} />
                         </View>
                         <View className="absolute right-[16px] top-0 items-center">
-                            <View className="rounded-[14px] bg-brand px-[14px] py-[9px]">
+                            <View className="max-w-[210px] rounded-[14px] bg-brand px-[14px] py-[9px]">
                                 <Text className="text-center font-pretendard-semibold text-[13px] leading-[18px] text-white">{bubble}</Text>
                             </View>
                             <View className="mr-[62px] h-[14px] w-[14px] self-end rounded-[2px] bg-brand" style={{ marginTop: -7, transform: [{ rotate: '45deg' }] }} />

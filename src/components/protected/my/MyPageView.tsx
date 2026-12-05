@@ -13,6 +13,7 @@ import {
     updateProfileApi,
     uploadProfileImageApi,
 } from '@/api/user/user.api';
+import { logoutApi } from '@/api/auth/auth.api';
 import ErrorComponent from '@/components/common/ErrorComponent';
 import Loading from '@/components/common/Loading';
 import { shouldRetry } from '@/lib/query';
@@ -110,6 +111,7 @@ export default function MyPageView() {
     const setNickname = (value: string) => setEdits((current) => ({ ...current, nickname: value }));
     const setPhone = (value: string) => setEdits((current) => ({ ...current, phone: value }));
     const [leaveOpen, setLeaveOpen] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
     const [toast, setToast] = useState('');
     const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -138,6 +140,15 @@ export default function MyPageView() {
         },
         onError: (error) => showToast(error.message),
     });
+
+    async function handleLogout() {
+        if (loggingOut) return;
+        setLoggingOut(true);
+        // 토큰을 지우고 로그아웃 상태로 바뀌면 루트 레이아웃이 로그인 화면으로 보냅니다.
+        await logoutApi();
+        // 다음에 로그인하는 사람에게 이전 회원의 정보가 보이지 않도록 캐시를 비웁니다.
+        queryClient.clear();
+    }
 
     function save() {
         if (!dirty || saveMutation.isPending) return;
@@ -310,7 +321,7 @@ export default function MyPageView() {
                         <MenuCard
                             title="연결된 산모 관리"
                             description={`연결된 산모 ${linked.length}명 · 연결 상태와 공유 정보를 관리해요`}
-                            onPress={() => showToast('연결된 산모 관리 화면을 준비 중이에요')}
+                            onPress={() => router.push('/my/my-pregnancies' as Href)}
                         />
                         <MenuCard
                             title="의료진 관리"
@@ -321,11 +332,22 @@ export default function MyPageView() {
                                       ? '연결된 의료진을 불러오지 못했어요'
                                       : `연결된 의료진 ${doctors}명 · 병원과 담당 의사를 관리해요`
                             }
-                            onPress={() => showToast('의료진 관리 화면을 준비 중이에요')}
+                            onPress={() => router.push('/my/my-doctors' as Href)}
                         />
                     </View>
 
-                    <View className="mt-[58px] flex-row flex-wrap items-center justify-center gap-[8px]">
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
+                        disabled={loggingOut}
+                        onPress={() => void handleLogout()}
+                        className={`mt-[30px] h-[50px] flex-row items-center justify-center gap-[8px] rounded-full border border-outline bg-surface active:bg-field ${loggingOut ? 'opacity-50' : ''}`}
+                    >
+                        <Ionicons name="log-out-outline" size={18} color={colors.body} />
+                        <Text className="font-pretendard-bold text-[15px] text-body">{loggingOut ? '로그아웃 중...' : '로그아웃'}</Text>
+                    </Pressable>
+
+                    <View className="mt-[40px] flex-row flex-wrap items-center justify-center gap-[8px]">
                         <Text className="font-pretendard text-[12px] text-muted">더 이상 NESTEP을 이용하지 않으시나요?</Text>
                         <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setLeaveOpen(true)}>
                             <Text className="font-pretendard-semibold text-[12px] text-body underline">회원 탈퇴</Text>
