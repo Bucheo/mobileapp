@@ -310,7 +310,7 @@ export default function MyPageView() {
                         <MenuCard
                             title="연결된 산모 관리"
                             description={`연결된 산모 ${linked.length}명 · 연결 상태와 공유 정보를 관리해요`}
-                            onPress={() => showToast('연결된 산모 관리 화면을 준비 중이에요')}
+                            onPress={() => router.push('/my/my-pregnancies' as Href)}
                         />
                         <MenuCard
                             title="의료진 관리"
@@ -321,7 +321,7 @@ export default function MyPageView() {
                                       ? '연결된 의료진을 불러오지 못했어요'
                                       : `연결된 의료진 ${doctors}명 · 병원과 담당 의사를 관리해요`
                             }
-                            onPress={() => showToast('의료진 관리 화면을 준비 중이에요')}
+                            onPress={() => router.push('/my/my-doctors' as Href)}
                         />
                     </View>
 
