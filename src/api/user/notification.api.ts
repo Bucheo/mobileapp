@@ -20,6 +20,9 @@ export const getNotifications = (page: number, signal?: AbortSignal) =>
 export const getNotification = (id: number, signal?: AbortSignal) =>
     apiRequest<UserNotification>(`/users/me/notifications/${id}`, { signal });
 
+export const getAppointmentReminder = (id: number, signal?: AbortSignal) =>
+    apiRequest<{ link: string }>(`/users/me/appointment-reminders/${id}`, { signal });
+
 export const readNotification = (id: number, signal?: AbortSignal) =>
     apiRequest<{ updated: number }>('/users/me/notifications/read', {
         method: 'POST', query: { ids: id }, signal,

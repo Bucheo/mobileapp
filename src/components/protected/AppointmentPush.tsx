@@ -6,7 +6,8 @@ import { router, useRootNavigationState } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { getNotification, NOTIFICATION_KEY, readNotification } from '@/api/user/notification.api';
+import { ApiError } from '@/api/client';
+import { getAppointmentReminder, getNotification, NOTIFICATION_KEY, readNotification } from '@/api/user/notification.api';
 import { notificationRoute } from '@/lib/notificationRoute';
 import { savePushDevice } from '@/lib/pushDevice';
 
@@ -21,7 +22,7 @@ export default function AppointmentPush() {
         const controller = new AbortController();
         const { signal } = controller;
         const cleanup: (() => void)[] = [];
-        const handled = new Set<number>();
+        const handled = new Set<string>();
 
         const refresh = () => void client.invalidateQueries({ queryKey: NOTIFICATION_KEY });
         void import('expo-notifications').then(async (notifications) => {
@@ -33,24 +34,41 @@ export default function AppointmentPush() {
             });
 
             async function open(response: NotificationResponse | null) {
-                const value: unknown = response?.notification.request.content.data?.notificationId;
-                const id = typeof value === 'number' ? value : NaN;
-                if (!Number.isSafeInteger(id) || id <= 0 || handled.has(id)) return;
-                handled.add(id);
-                try {
-                    // 푸시 payload의 경로를 사용하지 않고 로그인한 사람의 알림을 다시 조회합니다.
-                    const item = await getNotification(id, signal);
-                    const route = notificationRoute(item.link);
-                    if (!item.read) await readNotification(id, signal);
-                    if (signal.aborted) return;
-                    const last = notifications.getLastNotificationResponse();
-                    if (last?.notification.request.identifier === response?.notification.request.identifier) {
+                const request = response?.notification.request;
+                if (!request || handled.has(request.identifier)) return;
+                const data = request.content.data;
+                const reminder = data?.reminderKind === 'SAME_DAY' || data?.reminderKind === 'ONE_HOUR';
+                const id = reminder ? data.reservationId : data?.notificationId;
+                if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return;
+                handled.add(request.identifier);
+
+                const clearResponse = () => {
+                    if (notifications.getLastNotificationResponse()?.notification.request.identifier === request.identifier) {
                         notifications.clearLastNotificationResponse();
                     }
+                };
+                try {
+                    // 리마인더는 현재 예약을 조회하고, 신규 일정 알림은 공유 알림함에서 읽음 처리합니다.
+                    let link: string | null;
+                    if (reminder) {
+                        ({ link } = await getAppointmentReminder(id, signal));
+                    } else {
+                        const item = await getNotification(id, signal);
+                        link = item.link;
+                        if (!item.read) await readNotification(id, signal);
+                    }
+                    if (signal.aborted) return;
+                    clearResponse();
                     refresh();
+                    const route = notificationRoute(link);
                     if (route) router.push(route);
-                } catch {
-                    handled.delete(id);
+                } catch (error) {
+                    if (signal.aborted) return;
+                    if (error instanceof ApiError && error.status === 404) {
+                        clearResponse();
+                        return;
+                    }
+                    handled.delete(request.identifier);
                 }
             }
 
