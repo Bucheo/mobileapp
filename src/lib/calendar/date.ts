@@ -120,7 +120,7 @@ export const TIME_OPTIONS: TimeOption[] = Array.from({ length: 48 }, (_, index) 
 /** 일시가 현재 시각 이전인지 (서버도 과거 일정은 거부합니다) */
 export const isPastTime = (iso: string) => new Date(iso).getTime() <= Date.now();
 
-export const SYMPTOM_LABELS: Record<string, string> = {
+const SYMPTOM_LABELS: Record<string, string> = {
     MORNING_SICKNESS: '입덧',
     HEADACHE: '두통',
     ABDOMINAL_PAIN: '복통',
