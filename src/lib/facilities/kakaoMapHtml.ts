@@ -25,7 +25,7 @@ export function createKakaoMapHtml(jsKey: string): string {
         .hospital-pin {
             display: block;
             width: 32px;
-            height: 39px;
+            height: 40px;
             margin: 0;
             padding: 0;
             border: 0;
@@ -37,13 +37,9 @@ export function createKakaoMapHtml(jsKey: string): string {
         .hospital-pin svg {
             display: block;
             width: 32px;
-            height: 39px;
+            height: 40px;
             overflow: visible;
             filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
-        }
-
-        .hospital-pin.is-selected .hospital-pin-rim {
-            stroke: ${colors.banner};
         }
 
         .hospital-pin.is-selected .hospital-pin-center {
@@ -134,10 +130,9 @@ export function createKakaoMapHtml(jsKey: string): string {
                 button.classList.toggle("is-selected", facility.id === selectedFacilityId);
                 button.style.color = getPinColor(facility);
                 button.innerHTML =
-                    '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="39" viewBox="0 0 44 54" aria-hidden="true">' +
-                    '<path class="hospital-pin-rim" d="M22 2C11.5 2 3 10.5 3 21c0 13 19 30 19 30s19-17 19-30C41 10.5 32.5 2 22 2Z" fill="currentColor" stroke="${colors.surface}" stroke-width="3" />' +
-                    '<circle class="hospital-pin-center" cx="22" cy="21" r="10" fill="${colors.surface}" />' +
-                    '<path d="M22 15v12M16 21h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />' +
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40" aria-hidden="true">' +
+                    '<path d="M16 1C7.716 1 1 7.716 1 16c0 10 15 23 15 23s15-13 15-23C31 7.716 24.284 1 16 1Z" fill="currentColor" stroke="${colors.surface}" stroke-width="2" stroke-linejoin="round" />' +
+                    '<circle class="hospital-pin-center" cx="16" cy="15" r="5" fill="${colors.surface}" />' +
                     '</svg>';
                 button.setAttribute("aria-label", facility.name);
                 button.title = facility.name;
