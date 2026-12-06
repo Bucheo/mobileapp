@@ -80,12 +80,25 @@ export default function BottomNavigation({
                         onPress={() => navigate(item)}
                         className="flex-1 items-center"
                     >
-                        <View
-                            className={cn(
-                                'h-[32px] w-[44px] items-center justify-center rounded-[16px]',
-                                active && 'bg-mint-soft',
+                        <View className="h-[32px] w-[44px] items-center justify-center">
+                            {/*
+                              푸터가 유지된 채 선택 탭만 바뀌므로, 이미 그려진 View 의 배경만 바꾸면 모서리가 직각이 됩니다.
+                              선택될 때마다 배경 View 를 새로 만들어 항상 둥글게 그립니다.
+                            */}
+                            {active && (
+                                <View
+                                    pointerEvents="none"
+                                    style={{
+                                        position: 'absolute',
+                                        top: 0,
+                                        right: 0,
+                                        bottom: 0,
+                                        left: 0,
+                                        borderRadius: 16,
+                                        backgroundColor: colors['mint-soft'],
+                                    }}
+                                />
                             )}
-                        >
                             {item.renderIcon(active ? colors.brand : colors.muted)}
                         </View>
                         <Text

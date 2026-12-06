@@ -16,7 +16,7 @@ interface JoinAdditionalProps {
 }
 
 const inputClass =
-    'h-[52px] flex-1 rounded-[12px] border border-outline bg-white px-[16px] font-pretendard text-[16px] text-ink';
+    'h-[52px] rounded-[12px] border border-outline bg-white px-[16px] font-pretendard text-[16px] text-ink';
 
 function Field({ label, required, message, children }: {
     label: string;
@@ -42,8 +42,15 @@ function Field({ label, required, message, children }: {
     );
 }
 
-function Input(props: TextInputProps) {
-    return <TextInput placeholderTextColor={colors.placeholder} className={inputClass} {...props} />;
+/** 세로로 쌓인 칸에서 flex-1 을 쓰면 아래 문구(오류·안내)가 생길 때 높이가 달라지므로, 가로 배치일 때만 늘립니다. */
+function Input({ grow, ...props }: TextInputProps & { grow?: boolean }) {
+    return (
+        <TextInput
+            placeholderTextColor={colors.placeholder}
+            className={grow ? `${inputClass} flex-1` : inputClass}
+            {...props}
+        />
+    );
 }
 
 const hint = (text: string) => ({ text, tone: 'hint' as const });
@@ -106,6 +113,7 @@ export default function JoinAdditional({
             <Field label="닉네임" required message={nicknameMessage}>
                 <View className="flex-row gap-[8px]">
                     <Input
+                        grow
                         value={values.userNickname}
                         onChangeText={(text) => onChange('userNickname', text)}
                         placeholder="커뮤니티에서 사용할 닉네임"

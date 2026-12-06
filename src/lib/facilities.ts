@@ -14,6 +14,7 @@ function toMapFacility(
         latitude: hospital.hospital_latitude,
         longitude: hospital.hospital_longitude,
         phone: hospital.hospital_phone,
+        nightService: hospital.hospital_night_service ?? null,
 
         isDeliveryHospital: hospital.from_delivery_list,
         hasNestepDoctor,
@@ -35,6 +36,7 @@ export function mergeMapFacilities(
 
         if (existing) {
             existing.hasNestepDoctor = true;
+            existing.nightService ??= hospital.hospital_night_service ?? null;
         } else {
             byId.set(hospital.id, toMapFacility(hospital, true));
         }
