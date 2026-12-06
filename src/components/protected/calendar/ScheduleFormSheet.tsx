@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -9,7 +9,6 @@ import {
     deleteCalendarScheduleApi,
     updateCalendarScheduleApi,
 } from '@/api/calendar/calendar.api';
-import { getCareContextApi } from '@/api/user/user.api';
 import {
     formatDayTitle,
     formatTimeLabel,
@@ -19,7 +18,6 @@ import {
     TIME_OPTIONS,
     toKstIso,
 } from '@/lib/calendar/date';
-import { shouldRetry } from '@/lib/query';
 import { colors, layout } from '@/styles/tokens';
 import type { CalendarScheduleDTO, CalendarScheduleUpdatePayload } from '@/types/calendar/calendar.type';
 
@@ -78,8 +76,7 @@ export default function ScheduleFormSheet({ pregnancyId, schedule, dateKey, gest
     const [time, setTime] = useState(initial.time);
     const [place, setPlace] = useState(initial.place);
     const [memo, setMemo] = useState(initial.memo);
-    const [doctorId, setDoctorId] = useState('');
-    const [picker, setPicker] = useState<'time' | 'doctor' | null>(null);
+    const [picker, setPicker] = useState<'time' | null>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -94,20 +91,6 @@ export default function ScheduleFormSheet({ pregnancyId, schedule, dateKey, gest
         [initial.time],
     );
 
-    const care = useQuery({
-        queryKey: ['care-context'],
-        queryFn: ({ signal }) => getCareContextApi(signal),
-        enabled: !isEdit,
-        retry: shouldRetry,
-    });
-    const doctors = (care.data?.requests ?? []).filter(
-        (item) =>
-            item.pregnancy_id === Number(pregnancyId) && item.status === 'APPROVED' && item.doctor_available !== false,
-    );
-    const selectedDoctor = doctors.find((item) => String(item.doctor_id) === doctorId);
-    // 의료진을 고르면 그 소속 병원이 방문 장소가 됩니다.
-    const visitPlace = selectedDoctor?.doctor_hospital.trim();
-
     const handleSuccess = () => {
         void queryClient.invalidateQueries({ queryKey: ['calendar'] });
         void queryClient.invalidateQueries({ queryKey: ['pregnancy-home'] });
@@ -118,7 +101,7 @@ export default function ScheduleFormSheet({ pregnancyId, schedule, dateKey, gest
         mutationFn: () => {
             const iso = toKstIso(dateKey, time);
             const trimmedTitle = title.trim();
-            const nextPlace = visitPlace || place.trim() || null;
+            const nextPlace = place.trim() || null;
             const nextMemo = memo.trim() || null;
 
             if (!schedule) {
@@ -128,7 +111,6 @@ export default function ScheduleFormSheet({ pregnancyId, schedule, dateKey, gest
                     calender_schedule_memo: nextMemo,
                     calender_place: nextPlace,
                     calender_push: false,
-                    doctor_id: doctorId ? Number(doctorId) : null,
                 });
             }
 
@@ -162,7 +144,6 @@ export default function ScheduleFormSheet({ pregnancyId, schedule, dateKey, gest
     function submit() {
         setError(null);
         if (!title.trim()) return setError('일정 제목을 입력해 주세요.');
-        if (!isEdit && doctorId && !selectedDoctor) return setError('검진받을 의료진을 다시 선택해 주세요.');
         const timeChanged = !isEdit || time !== initial.time;
         if (timeChanged && isPastTime(toKstIso(dateKey, time))) return setError('일정 시간은 현재 시각 이후여야 해요.');
         save.mutate();
@@ -315,79 +296,19 @@ export default function ScheduleFormSheet({ pregnancyId, schedule, dateKey, gest
                         )}
                     </View>
 
-                    {!isEdit && (
-                        <View>
-                            <Label text="검진받을 의료진" />
-                            <Pressable
-                                accessibilityRole="button"
-                                onPress={() => setPicker(picker === 'doctor' ? null : 'doctor')}
-                                className={fieldClass}
-                            >
-                                <Ionicons name="medkit-outline" size={16} color={colors.muted} />
-                                <Text numberOfLines={1} className="flex-1 font-pretendard text-[14px] text-ink">
-                                    {selectedDoctor
-                                        ? `${selectedDoctor.doctor_name} · ${selectedDoctor.doctor_hospital}`
-                                        : '개인 일정으로 등록'}
-                                </Text>
-                                <Ionicons name={picker === 'doctor' ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
-                            </Pressable>
-                            {picker === 'doctor' && (
-                                <View className="mt-[6px] rounded-[14px] border border-outline bg-surface">
-                                    {[{ id: '', label: '개인 일정으로 등록' }, ...doctors.map((item) => ({
-                                        id: String(item.doctor_id),
-                                        label: `${item.doctor_name} · ${item.doctor_hospital}`,
-                                    }))].map((option) => (
-                                        <Pressable
-                                            key={option.id || 'personal'}
-                                            accessibilityRole="button"
-                                            onPress={() => {
-                                                setDoctorId(option.id);
-                                                setPicker(null);
-                                            }}
-                                            className="min-h-[42px] justify-center px-[14px] py-[10px] active:bg-field"
-                                        >
-                                            <Text
-                                                className={`text-[14px] ${
-                                                    option.id === doctorId ? 'font-pretendard-bold text-brand-deep' : 'font-pretendard text-ink'
-                                                }`}
-                                            >
-                                                {option.label}
-                                            </Text>
-                                        </Pressable>
-                                    ))}
-                                </View>
-                            )}
-                            <Text className="mt-[8px] font-pretendard text-[12px] leading-[17px] text-muted">
-                                {care.isError
-                                    ? '연결된 의료진을 불러오지 못했어요.'
-                                    : care.isPending
-                                      ? '연결된 의료진을 불러오는 중이에요.'
-                                      : doctors.length
-                                        ? '이 의료진에게 검진받으러 가는 일정이에요. 일정과 메모는 해당 의료진도 볼 수 있어요.'
-                                        : '마이페이지에서 의료진을 연결하면 검진 일정을 등록할 수 있어요.'}
-                            </Text>
-                        </View>
-                    )}
-
                     <View>
                         <Label text="방문 장소" />
                         <View className={fieldClass}>
                             <Ionicons name="location-outline" size={16} color={colors.muted} />
                             <TextInput
-                                value={visitPlace || place}
+                                value={place}
                                 onChangeText={setPlace}
-                                editable={!visitPlace}
                                 maxLength={200}
                                 placeholder="병원 또는 장소를 입력해 주세요"
                                 placeholderTextColor={colors.placeholder}
                                 className="flex-1 font-pretendard text-[14px] text-ink"
                             />
                         </View>
-                        {visitPlace ? (
-                            <Text className="mt-[8px] font-pretendard text-[12px] text-muted">
-                                선택한 의료진의 소속 병원이 입력됐어요.
-                            </Text>
-                        ) : null}
                     </View>
 
                     <View>
