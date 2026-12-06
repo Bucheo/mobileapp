@@ -1,6 +1,8 @@
-import ComingSoon from '@/components/common/ComingSoon';
+import { useLocalSearchParams } from 'expo-router';
 
-/** TODO: 화면을 구현하면 임시 화면을 교체합니다. */
+import CalendarView from '@/components/protected/calendar/CalendarView';
+
 export default function CalendarScreen() {
-    return <ComingSoon title="캘린더" />;
+    const { pregnancyId, date } = useLocalSearchParams<{ pregnancyId: string; date?: string }>();
+    return <CalendarView key={`${pregnancyId}:${date ?? ''}`} pregnancyId={pregnancyId} initialDate={date} />;
 }

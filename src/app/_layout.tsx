@@ -46,7 +46,7 @@ export default function RootLayout() {
     // 상태가 바뀌면 이전 묶음은 스택에서 제거되고 다른 묶음의 첫 화면으로 이동하므로
     // 로그인 직후 홈이 한 번만 쌓이고, 로그아웃하면 로그인 화면만 남습니다.
     return (
-        <ReactQueryProvider>
+        <ReactQueryProvider key={authStatus}>
             <StatusBar style="dark" />
             <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Protected guard={loggedIn}>

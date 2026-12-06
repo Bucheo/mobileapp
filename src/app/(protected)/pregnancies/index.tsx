@@ -1,6 +1,10 @@
-import ComingSoon from '@/components/common/ComingSoon';
+import MyHomeView from '@/components/protected/my/MyHomeView';
 
-/** TODO: 화면을 구현하면 임시 화면을 교체합니다. */
+/** 임신 정보가 없는 홈 화면 */
 export default function PregnanciesScreen() {
-    return <ComingSoon title="임신 정보" />;
+    return (
+        <>
+            <MyHomeView />
+        </>
+);
 }
