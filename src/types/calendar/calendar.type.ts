@@ -17,7 +17,6 @@ export interface CalendarScheduleDTO {
 }
 
 export interface CalendarScheduleCreatePayload {
-    doctor_id?: number | null;
     calender_schedule_time: string;
     calender_schedule_title: string;
     calender_schedule_memo: string | null;
@@ -26,7 +25,7 @@ export interface CalendarScheduleCreatePayload {
 }
 
 /** 보낸 필드만 수정됩니다. 시간은 바뀐 경우에만 보내야 합니다(서버가 과거 시각을 거부합니다). */
-export type CalendarScheduleUpdatePayload = Partial<Omit<CalendarScheduleCreatePayload, 'doctor_id'>>;
+export type CalendarScheduleUpdatePayload = Partial<CalendarScheduleCreatePayload>;
 
 export interface CalendarPrenatalRecordDTO {
     id: number;
