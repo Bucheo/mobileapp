@@ -32,7 +32,8 @@ export default function RecentRecords({ records, onPressAll, onPressRecord }: Re
                         key={record.id}
                         accessibilityRole="button"
                         onPress={() => onPressRecord(record.id)}
-                        style={({ pressed }) => [styles.row, pressed && common.pressed]}
+                        className="active:opacity-70"
+                        style={styles.row}
                     >
                         <Text style={styles.date}>{formatMonthDay(record.record_date)}</Text>
                         <ConditionIcon condition={record.condition} size={18} />

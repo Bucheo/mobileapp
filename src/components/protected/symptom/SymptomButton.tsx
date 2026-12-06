@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { common, fonts, palette } from './symptomStyles';
+import { fonts, palette } from './symptomStyles';
 
 interface SymptomButtonProps {
     label: string;
@@ -18,12 +18,9 @@ export default function SymptomButton({ label, onPress, variant = 'primary', dis
             accessibilityState={{ disabled }}
             disabled={disabled}
             onPress={onPress}
-            style={({ pressed }) => [
-                styles.button,
-                outline && styles.outline,
-                disabled && styles.disabled,
-                pressed && common.pressed,
-            ]}
+            // NativeWind 환경에서는 Pressable 의 함수형 style 이 무시되므로, 눌림 효과는 className 으로 줍니다.
+            className="active:opacity-70"
+            style={[styles.button, outline && styles.outline, disabled && styles.disabled]}
         >
             <Text style={[styles.label, outline && styles.outlineLabel, disabled && styles.disabledLabel]}>
                 {label}

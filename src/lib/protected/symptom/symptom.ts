@@ -120,3 +120,6 @@ export const symptomDetailHref = (pregnancyId: string, recordId: number): Href =
     pathname: '/pregnancies/[pregnancyId]/symptoms/[symptomsId]',
     params: { pregnancyId, symptomsId: String(recordId) },
 });
+// 새로 만든 라우트는 개발 서버가 자동 생성하는 타입(.expo/types)에 늦게 반영되므로 문자열 경로로 만듭니다.
+export const symptomEditHref = (pregnancyId: string, recordId: number) =>
+    `/pregnancies/${encodeURIComponent(pregnancyId)}/symptoms/${recordId}/edit` as Href;

@@ -31,8 +31,8 @@ export default function DetailRecordCard({
             <View style={styles.topRow}>
                 {gestation ? <Text style={styles.badge}>{gestation}</Text> : null}
                 <View style={styles.actions}>
-                    {/* 수정은 오늘 기록만 가능합니다. */}
-                    {detail.writable && isToday ? (
+                    {/* 수정은 선택한 날짜의 기록을 고치는 화면으로 이동합니다. */}
+                    {detail.writable ? (
                         <Pressable accessibilityRole="button" hitSlop={8} onPress={onEdit} style={[styles.action, styles.edit]}>
                             <Text style={[styles.actionLabel, styles.editLabel]}>수정하기</Text>
                         </Pressable>

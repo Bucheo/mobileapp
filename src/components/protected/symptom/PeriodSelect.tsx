@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PERIOD_OPTIONS } from '@/lib/protected/symptom/symptom';
 
-import { common, fonts, palette } from './symptomStyles';
+import { fonts, palette } from './symptomStyles';
 
 /** "최근 30일" 조회 기간 선택. 누르면 아래에서 선택지가 열립니다. */
 export default function PeriodSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -19,7 +19,8 @@ export default function PeriodSelect({ value, onChange }: { value: string; onCha
                 accessibilityRole="button"
                 accessibilityLabel={`조회 기간 ${current?.label}`}
                 onPress={() => setOpen(true)}
-                style={({ pressed }) => [styles.trigger, pressed && common.pressed]}
+                className="active:opacity-70"
+                style={styles.trigger}
             >
                 <Text style={styles.triggerLabel}>{current?.label}</Text>
                 <Ionicons name="chevron-down" size={13} color={palette.sub} />

@@ -15,12 +15,16 @@ interface TodaySummaryCardProps {
     canSave: boolean;
     saving: boolean;
     message: string | null;
+    /** 카드 제목과 저장 버튼 문구. 없으면 "오늘" 기준 기본 문구를 씁니다. */
+    title?: string;
+    saveLabel?: string;
     onSave: () => void;
 }
 
 /** 저장 전 "오늘의 기록 요약"과 저장 버튼 */
 export default function TodaySummaryCard({
-    condition, symptoms, intensities, canSave, saving, message, onSave,
+    condition, symptoms, intensities, canSave, saving, message, title = '오늘의 기록 요약',
+    saveLabel = '오늘의 증상 기록 저장', onSave,
 }: TodaySummaryCardProps) {
     const values = symptoms.flatMap((symptom) => intensities[symptom] ?? []);
     // 선택한 증상 강도의 평균 (백엔드 목록의 평균 강도와 같은 방식)
@@ -30,7 +34,7 @@ export default function TodaySummaryCard({
 
     return (
         <View style={common.card}>
-            <Text style={common.sectionTitle}>오늘의 기록 요약</Text>
+            <Text style={common.sectionTitle}>{title}</Text>
             <Text style={common.caption}>저장 전 입력한 내용을 확인해 주세요.</Text>
             <View style={styles.yellow}>
                 <Text style={common.caption}>선택한 컨디션</Text>
@@ -61,7 +65,7 @@ export default function TodaySummaryCard({
             {message ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
             <View style={styles.button}>
                 <SymptomButton
-                    label={saving ? '저장하고 있어요' : '오늘의 증상 기록 저장'}
+                    label={saving ? '저장하고 있어요' : saveLabel}
                     disabled={!canSave || saving}
                     onPress={onSave}
                 />

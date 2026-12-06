@@ -63,7 +63,7 @@ export default function DetailWeekCard({ detail, isToday, onPressRecord, onEdit,
             ) : null}
 
             <View style={styles.buttons}>
-                {detail.writable && isToday ? <SymptomButton label="증상 기록 수정하기" onPress={onEdit} /> : null}
+                {detail.writable ? <SymptomButton label="증상 기록 수정하기" onPress={onEdit} /> : null}
                 <SymptomButton label="목록으로 돌아가기" variant="outline" onPress={onList} />
             </View>
         </View>
@@ -91,7 +91,8 @@ function Neighbor({ neighbor, icon, emptyText, onPress }: NeighborProps) {
         <Pressable
             accessibilityRole="button"
             onPress={() => onPress(neighbor.id)}
-            style={({ pressed }) => [styles.neighbor, pressed && common.pressed]}
+            className="active:opacity-70"
+            style={styles.neighbor}
         >
             <Ionicons name={icon} size={14} color={palette.sub} />
             <ConditionIcon condition={neighbor.condition} size={24} />

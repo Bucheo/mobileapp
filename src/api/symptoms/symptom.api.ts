@@ -43,6 +43,13 @@ export const saveSymptomTodayApi = (pregnancyId: string, dto: SymptomTodaySaveDT
         body: dto,
     });
 
+/** 지정한 날짜(기록 ID)의 증상 기록 수정 */
+export const updateSymptomRecordApi = (pregnancyId: string, recordId: string, dto: SymptomTodaySaveDTO) =>
+    apiRequest<SymptomRecordResponseDTO>(`${basePath(pregnancyId)}/symptoms/${encodeURIComponent(recordId)}`, {
+        method: 'PUT',
+        body: dto,
+    });
+
 /** 증상 기록 상세 */
 export const getSymptomDetailApi = (pregnancyId: string, recordId: string, signal?: AbortSignal) =>
     apiRequest<SymptomDetailResponseDTO>(

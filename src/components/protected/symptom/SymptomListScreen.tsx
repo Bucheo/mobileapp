@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getSymptomListApi, getSymptomSummaryApi } from '@/api/symptoms/symptom.api';
-import BottomNavigation from '@/components/common/BottomNavigation';
 import HelpBanner from '@/components/protected/facilities/HelpBanner';
 import {
     DEFAULT_PERIOD_VALUE, LIST_PAGE_SIZE, PERIOD_OPTIONS, SYMPTOM_OPTIONS,
@@ -77,11 +76,8 @@ export default function SymptomListScreen() {
     const errorMessage = list.error?.message ?? summary.error?.message;
 
     return (
-        <SymptomScreenFrame
-            refreshing={refreshing}
-            onRefresh={refresh}
-            footer={<BottomNavigation activeKey="symptoms" />}
-        >
+        // 하단바는 (protected)/_layout.tsx 의 공통 MainTabBar 가 그립니다. 여기서 따로 그리지 않습니다.
+        <SymptomScreenFrame refreshing={refreshing} onRefresh={refresh}>
             <View style={styles.titleRow}>
                 <Text accessibilityRole="header" style={styles.title}>나의 증상 기록</Text>
                 <PeriodSelect value={period} onChange={setPeriod} />

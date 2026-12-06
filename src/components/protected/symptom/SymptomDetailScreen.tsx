@@ -5,7 +5,7 @@ import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 
 import { deleteSymptomRecordApi, getPregnancyGestationApi, getSymptomDetailApi } from '@/api/symptoms/symptom.api';
 import {
-    formatDotDate, formatGestation, getTodayKey, symptomDetailHref, symptomListHref, symptomTodayHref,
+    formatDotDate, formatGestation, getTodayKey, symptomDetailHref, symptomEditHref, symptomListHref,
 } from '@/lib/protected/symptom/symptom';
 import { shouldRetry } from '@/lib/query';
 
@@ -65,7 +65,8 @@ export default function SymptomDetailScreen() {
         ? formatGestation(home.gestational_weeks, home.gestational_days, home.as_of_date, detail.record_date)
         : null;
     const isToday = detail.record_date === getTodayKey();
-    const edit = () => router.push(symptomTodayHref(pregnancyId));
+    // 수정은 지금 보고 있는 날짜의 기록을 고치는 화면으로 이동합니다.
+    const edit = () => router.push(symptomEditHref(pregnancyId, detail.id));
 
     return (
         <SymptomScreenFrame>

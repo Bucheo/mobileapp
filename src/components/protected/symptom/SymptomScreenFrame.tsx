@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
 import AppHeader from '@/components/common/AppHeader';
@@ -21,8 +21,11 @@ interface SymptomScreenFrameProps {
 export default function SymptomScreenFrame({
     children, footer, scrollEnabled = true, refreshing = false, onRefresh,
 }: SymptomScreenFrameProps) {
+    // 네이티브 SafeAreaView 는 (protected)/_layout.tsx 가 탭바 표시 중에 덮어쓰는 하단 안전 영역(0)을 무시해
+    // 탭바 위에 흰 여백이 생깁니다. 훅은 그 값을 따르므로, 탭바가 있으면 하단 여백이 0이 됩니다.
+    const insets = useSafeAreaInsets();
     return (
-        <SafeAreaView style={styles.safe}>
+        <View style={[styles.safe, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
             <AppHeader title="증상 일지" />
             <KeyboardAvoidingView style={styles.body} behavior="padding">
                 <ScrollView
@@ -40,7 +43,7 @@ export default function SymptomScreenFrame({
                 </ScrollView>
             </KeyboardAvoidingView>
             {footer}
-        </SafeAreaView>
+        </View>
     );
 }
 

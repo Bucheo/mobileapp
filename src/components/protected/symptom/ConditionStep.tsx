@@ -6,7 +6,7 @@ import type { SymptomCondition } from '@/types/symptom/symptom.type';
 
 import ConditionIcon from './ConditionIcon';
 import StepCard from './StepCard';
-import { common, fonts, palette } from './symptomStyles';
+import { fonts, palette } from './symptomStyles';
 
 interface ConditionStepProps {
     value: SymptomCondition | null;
@@ -28,7 +28,8 @@ export default function ConditionStep({ value, disabled, onChange }: ConditionSt
                             accessibilityState={{ checked: selected, disabled }}
                             disabled={disabled}
                             onPress={() => onChange(option.value)}
-                            style={({ pressed }) => [styles.option, selected && styles.selected, pressed && common.pressed]}
+                            className="active:opacity-70"
+                            style={[styles.option, selected && styles.selected]}
                         >
                             <ConditionIcon condition={option.value} size={30} />
                             <Text numberOfLines={1} style={[styles.label, selected && styles.selectedLabel]}>

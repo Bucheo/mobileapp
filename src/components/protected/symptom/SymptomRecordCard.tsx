@@ -6,7 +6,7 @@ import type { SymptomListItemDTO } from '@/types/symptom/symptom.type';
 
 import ConditionIcon from './ConditionIcon';
 import IntensityBar from './IntensityBar';
-import { common, fonts, palette } from './symptomStyles';
+import { fonts, palette } from './symptomStyles';
 
 interface SymptomRecordCardProps {
     item: SymptomListItemDTO;
@@ -24,7 +24,8 @@ export default function SymptomRecordCard({ item, isToday, onPress }: SymptomRec
             accessibilityRole="button"
             accessibilityHint="증상 기록 상세 보기"
             onPress={onPress}
-            style={({ pressed }) => [styles.card, isToday && styles.today, pressed && common.pressed]}
+            className="active:opacity-70"
+            style={[styles.card, isToday && styles.today]}
         >
             {/* 왼쪽: 날짜와 컨디션 */}
             <View style={styles.dateColumn}>

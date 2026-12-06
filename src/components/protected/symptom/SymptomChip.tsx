@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { common, fonts, palette } from './symptomStyles';
+import { fonts, palette } from './symptomStyles';
 
 interface SymptomChipProps {
     label: string;
@@ -18,7 +18,8 @@ export default function SymptomChip({ label, selected, disabled = false, onPress
             accessibilityState={{ selected, disabled }}
             disabled={disabled}
             onPress={onPress}
-            style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && common.pressed]}
+            className="active:opacity-70"
+            style={[styles.chip, selected && styles.selected]}
         >
             {selected && <Ionicons name="checkmark" size={14} color={palette.surface} />}
             <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
