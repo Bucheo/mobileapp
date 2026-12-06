@@ -254,7 +254,7 @@ function CareTeamCard() {
 
     return (
         <Card>
-            <SectionHeader title="우리 아이 케어팀" onMore={() => go('/my/my-guardians')} />
+            <SectionHeader title="우리 아이 케어팀" onMore={() => go('/my?scroll=bottom')} />
             <View className="mt-[16px] gap-[14px]">
                 {members.length === 0 && (
                     <View className="items-center rounded-[14px] bg-[#F3F5F4] py-[22px]">

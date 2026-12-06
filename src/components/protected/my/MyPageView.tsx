@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -90,6 +90,16 @@ function MenuCard({ title, description, badge, onPress }: MenuCardProps) {
 export default function MyPageView() {
     const insets = useSafeAreaInsets();
     const queryClient = useQueryClient();
+    // 홈의 "우리 아이 케어팀 > 전체보기"는 ?scroll=bottom 으로 들어와 화면 맨 아래를 보여 줍니다.
+    const { scroll } = useLocalSearchParams<{ scroll?: string }>();
+    const scrollRef = useRef<ScrollViewInstance>(null);
+
+    function handleContentSizeChange() {
+        if (scroll !== 'bottom') return;
+        scrollRef.current?.scrollToEnd({ animated: true });
+        // 한 번만 이동하고, 다음에 같은 링크로 들어오면 다시 이동하도록 파라미터를 지웁니다.
+        router.setParams({ scroll: undefined });
+    }
 
     const dashboard = useQuery({
         queryKey: DASHBOARD_KEY,
@@ -219,6 +229,8 @@ export default function MyPageView() {
 
         return (
             <ScrollView
+                ref={scrollRef}
+                onContentSizeChange={handleContentSizeChange}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}
             >
