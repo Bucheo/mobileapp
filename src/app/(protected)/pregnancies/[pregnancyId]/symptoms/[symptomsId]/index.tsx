@@ -1,8 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
+import ComingSoon from '@/components/common/ComingSoon';
 
-import { SymptomRecordScreen } from '@/components/protected/symptoms/SymptomRecords';
-
+/** TODO: 화면을 구현하면 임시 화면을 교체합니다. */
 export default function SymptomDetailScreen() {
-    const { pregnancyId, symptomsId } = useLocalSearchParams<{ pregnancyId: string; symptomsId: string }>();
-    return <SymptomRecordScreen key={`${pregnancyId}:${symptomsId}`} pregnancyId={pregnancyId} recordId={symptomsId} />;
+    return <ComingSoon title="증상일지 상세" />;
 }

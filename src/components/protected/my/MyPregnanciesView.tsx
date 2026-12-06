@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -176,8 +175,8 @@ export default function MyPregnanciesView() {
                             <Pressable
                                 accessibilityRole="button"
                                 accessibilityLabel={`${motherTitle(item)} 기록 보기`}
-                                // 연결된 산모의 홈으로 이동합니다. 보호자는 읽기 전용으로 봅니다.
-                                onPress={() => router.push(`/pregnancies/${item.pregnancy.id}` as Href)}
+                                // 보호자용 임신 기록 조회 화면이 아직 없습니다.
+                                onPress={() => showToast('기록 보기는 준비 중이에요.')}
                                 className="h-[32px] justify-center rounded-full border-[1.5px] border-brand bg-surface px-[13px] active:bg-mint-soft"
                             >
                                 <Text className="font-pretendard-bold text-[12px] text-brand-deep">기록 보기</Text>
