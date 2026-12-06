@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { removePushDevice } from '@/lib/pushDevice';
 import { isRunningInExpoGo } from 'expo';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -111,6 +112,7 @@ export const socialJoinApi = async (joinDto: SocialJoinRequestDTO): Promise<ApiR
  */
 export const logoutApi = async (): Promise<void> => {
     try {
+        await removePushDevice().catch(() => {});
         const token = await getAccessToken();
         if (token) {
             await fetch(`${BACKEND_URL}/auth/logout`, {
