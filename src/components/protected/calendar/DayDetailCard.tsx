@@ -30,6 +30,8 @@ interface DayDetailCardProps {
     onSelectSchedule: (schedule: CalendarScheduleDTO) => void;
     onShowAll: () => void;
     onAdd: () => void;
+    /** 보호자처럼 볼 수만 있는 경우 일정 추가 버튼을 숨깁니다. */
+    readOnly?: boolean;
 }
 
 const MONTH_SCHEDULE_LIMIT = 3;
@@ -109,6 +111,7 @@ export default function DayDetailCard({
     onSelectSchedule,
     onShowAll,
     onAdd,
+    readOnly = false,
 }: DayDetailCardProps) {
     const base = `/pregnancies/${pregnancyId}`;
     const schedules = day?.schedules ?? [];
@@ -231,14 +234,16 @@ export default function DayDetailCard({
                 </View>
             )}
 
-            <Pressable
-                accessibilityRole="button"
-                onPress={onAdd}
-                className="mt-[20px] h-[52px] flex-row items-center justify-center gap-[8px] rounded-full bg-brand active:opacity-80"
-            >
-                <Ionicons name="create-outline" size={17} color="#FFFFFF" />
-                <Text className="font-pretendard-bold text-[16px] text-white">일정 추가</Text>
-            </Pressable>
+            {!readOnly && (
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={onAdd}
+                    className="mt-[20px] h-[52px] flex-row items-center justify-center gap-[8px] rounded-full bg-brand active:opacity-80"
+                >
+                    <Ionicons name="create-outline" size={17} color="#FFFFFF" />
+                    <Text className="font-pretendard-bold text-[16px] text-white">일정 추가</Text>
+                </Pressable>
+            )}
         </View>
     );
 }

@@ -396,6 +396,8 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
 
     const registered = pregnancyId !== undefined;
     const data = home.data;
+    // 승인된 보호자는 산모의 기록을 읽기만 합니다. (서버도 쓰기를 막습니다.)
+    const guardian = data?.viewer_role === 'guardian';
     const title = registered ? (data?.fetuses.map((fetus) => fetus.fetus_name).join(' & ') || '우리 아기') : '반가워요!';
     const dday = data ? daysUntil(data.due_date) : null;
     const bubble = registered
@@ -406,6 +408,14 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
         <View className="flex-1 items-center bg-canvas">
             <View className="flex-1 bg-mint-soft" style={{ width: '100%', maxWidth: layout.maxWidth }}>
                 <HomeHeader pregnancyId={pregnancyId} />
+                {guardian && (
+                    <View className="mx-[16px] mt-[4px] flex-row items-center gap-[8px] rounded-[12px] bg-surface px-[14px] py-[10px]">
+                        <Ionicons name="eye-outline" size={16} color={colors['brand-deep']} />
+                        <Text className="flex-1 font-pretendard-semibold text-[12px] text-ink">
+                            연결된 산모의 기록을 보고 있어요 · 읽기 전용
+                        </Text>
+                    </View>
+                )}
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingTop: 12, paddingBottom: 40 + insets.bottom }}
@@ -467,7 +477,7 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
                         {data && (
                             <>
                                 <PregnancySection home={data} />
-                                <CareTeamCard />
+                                {!guardian && <CareTeamCard />}
                             </>
                         )}
                         <PopularPosts />

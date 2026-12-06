@@ -12,6 +12,8 @@ export interface PregnancyHomeSchedule {
 /** GET /pregnancies/{id}/home */
 export interface PregnancyHomeDTO {
     pregnancy_id: number;
+    /** owner: 본인, guardian: 승인된 보호자(읽기 전용) */
+    viewer_role: 'owner' | 'guardian';
     pregnancy_status: string;
     as_of_date: string;
     gestational_weeks: number;
