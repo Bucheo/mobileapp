@@ -9,6 +9,8 @@ import { getPregnancyHomeApi } from '@/api/pregnancies/pregnancy-home.api';
 import AppHeader from '@/components/common/AppHeader';
 import ErrorComponent from '@/components/common/ErrorComponent';
 import Loading from '@/components/common/Loading';
+import GuardianReadOnlyBanner from '@/components/protected/GuardianReadOnlyBanner';
+import { useGuardianView } from '@/hooks/pregnancy/useGuardianView';
 import { formatGestation, getTodayKey, kstDateKey, parseDateKey, shiftMonth } from '@/lib/calendar/date';
 import { shouldRetry } from '@/lib/query';
 import { colors, layout } from '@/styles/tokens';
@@ -85,6 +87,11 @@ export default function CalendarView({ pregnancyId, initialDate }: CalendarViewP
         for (const symptom of monthQuery.data?.symptom_records ?? []) add(symptom.date, 'symptom');
         return map;
     }, [monthSchedules, monthQuery.data]);
+
+    const { guardian, canWrite } = useGuardianView(validId ? pregnancyId : undefined);
+    const openForm = (schedule: CalendarScheduleDTO | null) => {
+        if (canWrite) setModal({ type: 'form', schedule });
+    };
 
     const home = homeQuery.data;
     const gestationOf = (dateKey: string) =>
@@ -215,9 +222,10 @@ export default function CalendarView({ pregnancyId, initialDate }: CalendarViewP
                     monthSchedules={monthSchedules}
                     onRetry={() => void dayQuery.refetch()}
                     onSelectDate={selectDate}
-                    onSelectSchedule={(schedule) => setModal({ type: 'form', schedule })}
+                    readOnly={!canWrite}
+                    onSelectSchedule={openForm}
                     onShowAll={() => setModal({ type: 'all' })}
-                    onAdd={() => setModal({ type: 'form', schedule: null })}
+                    onAdd={() => openForm(null)}
                 />
             </ScrollView>
         );
@@ -227,6 +235,7 @@ export default function CalendarView({ pregnancyId, initialDate }: CalendarViewP
         <View className="flex-1 items-center bg-canvas">
             <View className="flex-1 bg-field" style={{ width: '100%', maxWidth: layout.maxWidth, paddingTop: insets.top }}>
                 <AppHeader title="캘린더" />
+                {guardian && <GuardianReadOnlyBanner pregnancyId={pregnancyId} className="mx-[16px] mt-[12px]" />}
                 {renderBody()}
             </View>
 
@@ -235,7 +244,7 @@ export default function CalendarView({ pregnancyId, initialDate }: CalendarViewP
                     dateKey={selectedKey}
                     gestation={gestationOf(selectedKey)}
                     schedules={daySchedules}
-                    onSelect={(schedule) => setModal({ type: 'form', schedule })}
+                    onSelect={openForm}
                     onClose={closeModal}
                 />
             )}

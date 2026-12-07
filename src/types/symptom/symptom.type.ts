@@ -107,4 +107,6 @@ export interface SymptomTodaySaveDTO {
     symptoms: SymptomType[];
     intensities: Partial<Record<SymptomType, number>>;
     memo: string | null;
+    /** 수정할 기록 날짜(YYYY-MM-DD). 없으면 오늘 기록을 저장합니다. */
+    record_date?: string;
 }

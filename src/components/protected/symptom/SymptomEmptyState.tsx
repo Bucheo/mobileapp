@@ -5,7 +5,7 @@ import SymptomButton from './SymptomButton';
 import { common, fonts, palette } from './symptomStyles';
 
 /** 증상 기록이 하나도 없을 때의 빈 화면 카드 */
-export default function SymptomEmptyState({ onRecord }: { onRecord: () => void }) {
+export default function SymptomEmptyState({ onRecord }: { onRecord?: () => void }) {
     return (
         <View style={[common.card, styles.card]}>
             <View style={styles.circle}>
@@ -15,10 +15,15 @@ export default function SymptomEmptyState({ onRecord }: { onRecord: () => void }
                 </View>
             </View>
             <Text style={styles.title}>아직 기록된 증상이 없어요</Text>
-            <Text style={styles.body}>{'오늘 몸 상태는 어떠세요?\n첫 증상을 기록하면 날짜별로 모아서 보여드릴게요.'}</Text>
-            <View style={styles.button}>
-                <SymptomButton label="＋ 첫 증상 기록하기" onPress={onRecord} />
-            </View>
+            {/* onRecord 가 없으면 볼 수만 있는 화면입니다. */}
+            {onRecord ? (
+                <>
+                    <Text style={styles.body}>{'오늘 몸 상태는 어떠세요?\n첫 증상을 기록하면 날짜별로 모아서 보여드릴게요.'}</Text>
+                    <View style={styles.button}>
+                        <SymptomButton label="＋ 첫 증상 기록하기" onPress={onRecord} />
+                    </View>
+                </>
+            ) : null}
         </View>
     );
 }

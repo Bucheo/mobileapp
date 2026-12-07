@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { getSymptomTodayApi, saveSymptomTodayApi } from '@/api/symptoms/symptom.api';
+import { useGuardianView } from '@/hooks/pregnancy/useGuardianView';
 import { symptomDetailHref, symptomListHref } from '@/lib/protected/symptom/symptom';
 import { shouldRetry } from '@/lib/query';
 import type { SymptomTodayResponseDTO } from '@/types/symptom/symptom.type';
@@ -21,6 +22,10 @@ export default function SymptomTodayScreen() {
         retry: shouldRetry,
     });
 
+    const { guardian } = useGuardianView(pregnancyId);
+
+    // 보호자는 작성 화면 대신 목록을 봅니다.
+    if (guardian) return <Redirect href={symptomListHref(pregnancyId)} />;
     if (!query.data) return <SymptomStatus error={query.error} onRetry={() => query.refetch()} />;
     return <TodayForm pregnancyId={pregnancyId} data={query.data} />;
 }
