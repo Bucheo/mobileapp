@@ -36,16 +36,12 @@ export const getSymptomSummaryApi = (pregnancyId: string, signal?: AbortSignal) 
 export const getSymptomTodayApi = (pregnancyId: string, signal?: AbortSignal) =>
     apiRequest<SymptomTodayResponseDTO>(`${basePath(pregnancyId)}/symptoms/today`, { signal });
 
-/** 오늘의 기록 저장: 오늘 기록이 있으면 수정, 없으면 등록합니다. (웹과 같은 API) */
+/**
+ * 증상 기록 저장: 오늘 기록이 있으면 수정, 없으면 등록합니다. (웹과 같은 API)
+ * dto.record_date 가 지난 날짜면 그날의 기존 기록을 수정합니다.
+ */
 export const saveSymptomTodayApi = (pregnancyId: string, dto: SymptomTodaySaveDTO) =>
     apiRequest<SymptomRecordResponseDTO>(`${basePath(pregnancyId)}/symptoms/today`, {
-        method: 'PUT',
-        body: dto,
-    });
-
-/** 지정한 날짜(기록 ID)의 증상 기록 수정 */
-export const updateSymptomRecordApi = (pregnancyId: string, recordId: string, dto: SymptomTodaySaveDTO) =>
-    apiRequest<SymptomRecordResponseDTO>(`${basePath(pregnancyId)}/symptoms/${encodeURIComponent(recordId)}`, {
         method: 'PUT',
         body: dto,
     });

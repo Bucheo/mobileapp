@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
 import AppHeader from '@/components/common/AppHeader';
+import GuardianReadOnlyBanner from '@/components/protected/GuardianReadOnlyBanner';
 
 import SymptomButton from './SymptomButton';
 import { common, palette } from './symptomStyles';
@@ -24,6 +25,7 @@ export default function SymptomScreenFrame({
     // 네이티브 SafeAreaView 는 (protected)/_layout.tsx 가 탭바 표시 중에 덮어쓰는 하단 안전 영역(0)을 무시해
     // 탭바 위에 흰 여백이 생깁니다. 훅은 그 값을 따르므로, 탭바가 있으면 하단 여백이 0이 됩니다.
     const insets = useSafeAreaInsets();
+    const { pregnancyId } = useLocalSearchParams<{ pregnancyId: string }>();
     return (
         <View style={[styles.safe, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
             <AppHeader title="증상 일지" />
@@ -39,6 +41,7 @@ export default function SymptomScreenFrame({
                             : undefined
                     }
                 >
+                    <GuardianReadOnlyBanner pregnancyId={pregnancyId} />
                     {children}
                 </ScrollView>
             </KeyboardAvoidingView>

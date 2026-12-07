@@ -11,7 +11,8 @@ import { common, fonts, palette } from './symptomStyles';
 interface SymptomMonthSummaryProps {
     month: number;
     summary: SymptomSummaryResponseDTO | undefined;
-    onRecord: () => void;
+    /** 없으면 기록하기 버튼을 숨깁니다. */
+    onRecord?: () => void;
 }
 
 /** 상위 증상 막대의 진하기 (1위가 가장 진함) */
@@ -103,9 +104,11 @@ export default function SymptomMonthSummary({ month, summary, onRecord }: Sympto
                 ))}
             </View>
 
-            <View style={styles.button}>
-                <SymptomButton label="＋ 오늘 증상 기록하기" onPress={onRecord} />
-            </View>
+            {onRecord ? (
+                <View style={styles.button}>
+                    <SymptomButton label="＋ 오늘 증상 기록하기" onPress={onRecord} />
+                </View>
+            ) : null}
         </View>
     );
 }

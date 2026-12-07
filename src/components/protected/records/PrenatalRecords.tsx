@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getPrenatalRecord, getPrenatalRecords, prenatalRecordKey } from '@/api/pregnancies/prenatal-record.api';
 import AppHeader from '@/components/common/AppHeader';
+import GuardianReadOnlyBanner from '@/components/protected/GuardianReadOnlyBanner';
+import { useGuardianView } from '@/hooks/pregnancy/useGuardianView';
 import { formatDayTitle, formatIsoTime, kstDateKey } from '@/lib/calendar/date';
 import { colors } from '@/styles/tokens';
 
@@ -16,9 +18,13 @@ const label = 'font-pretendard text-[13px] text-muted';
 const copy = 'font-pretendard text-[14px] leading-[22px] text-ink';
 
 function Frame({ title, children, onBack }: { title: string; children: ReactNode; onBack?: () => void }) {
+    const { pregnancyId } = useLocalSearchParams<{ pregnancyId: string }>();
     return <SafeAreaView className="flex-1 bg-field">
         <AppHeader title={title} onBack={onBack} />
-        <ScrollView contentContainerClassName="gap-3 px-4 pb-8 pt-5">{children}</ScrollView>
+        <ScrollView contentContainerClassName="gap-3 px-4 pb-8 pt-5">
+            <GuardianReadOnlyBanner pregnancyId={pregnancyId} />
+            {children}
+        </ScrollView>
     </SafeAreaView>;
 }
 
@@ -46,9 +52,10 @@ export function PrenatalRecordsList({ pregnancyId }: { pregnancyId: string }) {
         refetchOnMount: 'always',
     });
     const items = query.data?.pages.flatMap(page => page.items) ?? [];
+    const { guardian } = useGuardianView(pregnancyId);
     return <Frame title="진료 기록">
         <View className="mb-1 gap-1">
-            <Text accessibilityRole="header" className={heading}>나의 진료 내역</Text>
+            <Text accessibilityRole="header" className={heading}>{guardian ? '산모의 진료 내역' : '나의 진료 내역'}</Text>
             <Text className={label}>의료진이 등록한 진료기록을 확인할 수 있어요.</Text>
         </View>
         {query.isPending && <Text className={label}>진료기록을 불러오는 중이에요.</Text>}

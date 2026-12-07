@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { getSymptomListApi, getSymptomSummaryApi } from '@/api/symptoms/symptom.api';
 import HelpBanner from '@/components/protected/facilities/HelpBanner';
+import { useGuardianView } from '@/hooks/pregnancy/useGuardianView';
 import {
     DEFAULT_PERIOD_VALUE, LIST_PAGE_SIZE, PERIOD_OPTIONS, SYMPTOM_OPTIONS,
     getCurrentMonth, getTodayKey, symptomDetailHref, symptomTodayHref,
@@ -29,6 +30,7 @@ export default function SymptomListScreen() {
     const [refreshing, setRefreshing] = useState(false);
     const periodDays = PERIOD_OPTIONS.find((option) => option.value === period)?.days ?? null;
     const baseKey = ['symptom', pregnancyId] as const;
+    const { guardian, canWrite } = useGuardianView(pregnancyId);
 
     // 필터가 적용된 목록. "이전 기록 더보기"는 다음 페이지를 이어 붙입니다.
     const list = useInfiniteQuery({
@@ -69,7 +71,7 @@ export default function SymptomListScreen() {
         setSelected((current) =>
             current.includes(symptom) ? current.filter((item) => item !== symptom) : [...current, symptom],
         );
-    const record = () => router.push(symptomTodayHref(pregnancyId));
+    const record = canWrite ? () => router.push(symptomTodayHref(pregnancyId)) : undefined;
     const items = list.data?.pages.flatMap((page) => page.items) ?? [];
     const hasAny = any.data.total_count > 0;
     const todayKey = getTodayKey();
@@ -79,7 +81,7 @@ export default function SymptomListScreen() {
         // 하단바는 (protected)/_layout.tsx 의 공통 MainTabBar 가 그립니다. 여기서 따로 그리지 않습니다.
         <SymptomScreenFrame refreshing={refreshing} onRefresh={refresh}>
             <View style={styles.titleRow}>
-                <Text accessibilityRole="header" style={styles.title}>나의 증상 기록</Text>
+                <Text accessibilityRole="header" style={styles.title}>{guardian ? '산모의 증상 기록' : '나의 증상 기록'}</Text>
                 <PeriodSelect value={period} onChange={setPeriod} />
             </View>
             <Text style={common.caption}>날짜별로 기록한 컨디션과 증상을 한눈에 확인해요</Text>
