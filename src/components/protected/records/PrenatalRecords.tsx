@@ -63,7 +63,7 @@ export function PrenatalRecordsList({ pregnancyId }: { pregnancyId: string }) {
         {items.map(item => <Pressable key={item.id} accessibilityRole="button"
             onPress={() => router.push({ pathname: '/pregnancies/[pregnancyId]/records/[recordId]', params: { pregnancyId, recordId: String(item.id) } })}
             className={`${card} flex-row items-center gap-3 active:bg-mint`}>
-            <View className="w-[59px] shrink-0 gap-1 border-r border-line-strong pr-2">
+            <View className="w-[62px] shrink-0 gap-1 border-r border-line-strong pr-2">
                 <Text className="font-pretendard-extrabold text-[19px] text-brand-deep">{item.visit_date.slice(5).replace('-', '.')}</Text>
                 <Text className={label}>{item.visit_date.slice(0, 4)}</Text>
             </View>
