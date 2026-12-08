@@ -6,7 +6,7 @@ import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getNotifications, NOTIFICATION_KEY, readNotification, type UserNotification } from '@/api/user/notification.api';
-import { notificationRoute } from '@/lib/notificationRoute';
+import { notificationDestination } from '@/lib/notificationRoute';
 import { colors } from '@/styles/tokens';
 
 const stamp = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
@@ -22,7 +22,11 @@ export default function NotificationHistory() {
         const refresh = () => void client.invalidateQueries({ queryKey: NOTIFICATION_KEY });
         refresh();
         const subscription = AppState.addEventListener('change', state => { if (state === 'active') refresh(); });
-        return () => subscription.remove();
+        const interval = setInterval(() => { if (AppState.currentState === 'active') refresh(); }, 60_000);
+        return () => {
+            clearInterval(interval);
+            subscription.remove();
+        };
     }, [client]));
 
     const read = useMutation({
@@ -31,8 +35,10 @@ export default function NotificationHistory() {
     });
     function open(item: UserNotification) {
         if (!item.read) read.mutate(item.id);
-        const destination = notificationRoute(item.link);
-        if (destination) router.push(destination);
+        const destination = notificationDestination(item.link);
+        if (!destination) return;
+        if (destination.queryKey) void client.invalidateQueries({ queryKey: destination.queryKey });
+        router.push(destination.href);
     }
 
     return (
@@ -53,7 +59,7 @@ export default function NotificationHistory() {
                 {history.data?.items.length === 0 && <Text className="font-pretendard text-muted">알림 기록이 없어요.</Text>}
                 {history.data?.items.map(item => (
                     <Pressable key={item.id} accessibilityRole="button" onPress={() => open(item)}
-                        disabled={item.read && !notificationRoute(item.link)}
+                        disabled={item.read && !notificationDestination(item.link)}
                         className={`rounded-2xl border border-outline p-4 active:opacity-70 ${item.read ? 'bg-surface' : 'bg-mint'}`}>
                         <View className="flex-row flex-wrap items-center gap-2">
                             <Text className="font-pretendard-bold text-base text-ink">{item.title}</Text>

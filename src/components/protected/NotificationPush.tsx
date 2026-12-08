@@ -8,10 +8,10 @@ import { AppState, Platform } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { getAppointmentReminder, getNotification, NOTIFICATION_KEY, readNotification } from '@/api/user/notification.api';
-import { notificationRoute } from '@/lib/notificationRoute';
+import { notificationDestination } from '@/lib/notificationRoute';
 import { savePushDevice } from '@/lib/pushDevice';
 
-export default function AppointmentPush() {
+export default function NotificationPush() {
     const navigationReady = Boolean(useRootNavigationState()?.key);
     const client = useQueryClient();
 
@@ -48,7 +48,7 @@ export default function AppointmentPush() {
                     }
                 };
                 try {
-                    // 리마인더는 현재 예약을 조회하고, 신규 일정 알림은 공유 알림함에서 읽음 처리합니다.
+                    // 리마인더는 현재 예약을 조회하고, 저장된 알림은 공유 알림함에서 읽음 처리합니다.
                     let link: string | null;
                     if (reminder) {
                         ({ link } = await getAppointmentReminder(id, signal));
@@ -60,8 +60,9 @@ export default function AppointmentPush() {
                     if (signal.aborted) return;
                     clearResponse();
                     refresh();
-                    const route = notificationRoute(link);
-                    if (route) router.push(route);
+                    const destination = notificationDestination(link);
+                    if (destination?.queryKey) void client.invalidateQueries({ queryKey: destination.queryKey });
+                    if (destination) router.push(destination.href);
                 } catch (error) {
                     if (signal.aborted) return;
                     if (error instanceof ApiError && error.status === 404) {
@@ -85,7 +86,7 @@ export default function AppointmentPush() {
 
             if (Platform.OS === 'android') {
                 await notifications.setNotificationChannelAsync('appointments', {
-                    name: '검진 방문 일정', importance: notifications.AndroidImportance.HIGH,
+                    name: '검진·연결 알림', importance: notifications.AndroidImportance.HIGH,
                 });
             }
             let permission = await notifications.getPermissionsAsync();
@@ -97,7 +98,7 @@ export default function AppointmentPush() {
             const { data } = await notifications.getExpoPushTokenAsync({ projectId });
             if (!signal.aborted) await savePushDevice(data, signal);
         }).catch(() => {
-            if (__DEV__ && !signal.aborted) console.warn('검진 일정 푸시를 등록하지 못했어요.');
+            if (__DEV__ && !signal.aborted) console.warn('NESTEP 푸시를 등록하지 못했어요.');
         });
         return () => {
             controller.abort();
