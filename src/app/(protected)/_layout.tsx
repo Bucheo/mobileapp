@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import MainTabBar, { getMainTab } from '@/components/common/MainTabBar';
-import AppointmentPush from '@/components/protected/AppointmentPush';
+import NotificationPush from '@/components/protected/NotificationPush';
 
 /** TODO: 인증 구현 후 로그인 여부 확인을 추가합니다. */
 export default function ProtectedLayout() {
@@ -15,7 +15,7 @@ export default function ProtectedLayout() {
     // 푸터가 하단 안전 영역을 차지하므로, 푸터가 보이는 동안 화면에는 하단 안전 영역이 없는 것으로 알려줍니다.
     return (
         <View style={{ flex: 1 }}>
-            <AppointmentPush />
+            <NotificationPush />
             <SafeAreaInsetsContext.Provider value={showTabBar ? { ...insets, bottom: 0 } : insets}>
                 <View style={{ flex: 1 }}>
                     <Stack screenOptions={{ headerShown: false }} />
