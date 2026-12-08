@@ -10,7 +10,9 @@ import { getPosts } from '@/api/community/communityFeed.api';
 import { getPregnancyHomeApi } from '@/api/pregnancies/pregnancy-home.api';
 import { getCareContextApi, getMyDashboardApi } from '@/api/user/user.api';
 import HelpBanner from '@/components/protected/facilities/HelpBanner';
+import GuardianReadOnlyBanner from '@/components/protected/GuardianReadOnlyBanner';
 import HomeHeader from '@/components/protected/my/HomeHeader';
+import { useGuardianView } from '@/hooks/pregnancy/useGuardianView';
 import { getBabyMessage } from '@/lib/protected/pregnancy/baby-message';
 import { guideArticles } from '@/lib/protected/pregnancy-guide/guide-articles';
 import { shouldRetry } from '@/lib/query';
@@ -254,7 +256,7 @@ function CareTeamCard() {
 
     return (
         <Card>
-            <SectionHeader title="우리 아이 케어팀" onMore={() => go('/my/my-guardians')} />
+            <SectionHeader title="우리 아이 케어팀" onMore={() => go('/my?scroll=bottom')} />
             <View className="mt-[16px] gap-[14px]">
                 {members.length === 0 && (
                     <View className="items-center rounded-[14px] bg-[#F3F5F4] py-[22px]">
@@ -394,6 +396,8 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
         retry: shouldRetry,
     });
 
+    const { canWrite } = useGuardianView(pregnancyId);
+
     const registered = pregnancyId !== undefined;
     const data = home.data;
     const title = registered ? (data?.fetuses.map((fetus) => fetus.fetus_name).join(' & ') || '우리 아기') : '반가워요!';
@@ -406,6 +410,7 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
         <View className="flex-1 items-center bg-canvas">
             <View className="flex-1 bg-mint-soft" style={{ width: '100%', maxWidth: layout.maxWidth }}>
                 <HomeHeader pregnancyId={pregnancyId} />
+                <GuardianReadOnlyBanner pregnancyId={pregnancyId} className="mx-[16px] mt-[4px]" />
                 <ScrollView
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingTop: 12, paddingBottom: 40 + insets.bottom }}
@@ -467,7 +472,8 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
                         {data && (
                             <>
                                 <PregnancySection home={data} />
-                                <CareTeamCard />
+                                {/* 케어팀은 내 정보라서 산모의 홈에서는 숨깁니다. */}
+                                {canWrite && <CareTeamCard />}
                             </>
                         )}
                         <PopularPosts />

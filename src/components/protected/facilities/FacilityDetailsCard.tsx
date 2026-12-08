@@ -19,6 +19,12 @@ export default function FacilityDetailsCard({
         encodeURIComponent(facility.name) + ',' +
         facility.latitude + ',' + facility.longitude;
 
+    const nightServiceLabel = facility.nightService === true
+        ? '야간 운영'
+        : facility.nightService === false
+            ? '정보 미등록'
+            : '병원에 문의';
+
     return (
         <View className="overflow-hidden rounded-2xl border border-line-strong bg-surface">
             <View className="gap-4 p-5">
@@ -75,6 +81,20 @@ export default function FacilityDetailsCard({
                         </Text>
                     </View>
                 </View>
+                {facility.isDeliveryHospital && (
+                    <View className="flex-row items-center gap-2.5">
+                        <Feather name="moon" size={15} color={colors.muted} />
+                        <Text className="flex-1 font-pretendard text-[12px] text-body">
+                            분만기관 야간 정보
+                        </Text>
+                        <Text className="font-pretendard-semibold text-[12px] text-ink">
+                            {nightServiceLabel}
+                        </Text>
+                    </View>
+                )}
+                <Text className="font-pretendard text-[12px] leading-5 text-body">
+                    방문 전 병원에 전화해 진료 시간과 분만 가능 여부를 확인해 주세요.
+                </Text>
             </View>
             <View className="flex-row gap-2 border-t border-line px-5 py-3">
                 <Pressable

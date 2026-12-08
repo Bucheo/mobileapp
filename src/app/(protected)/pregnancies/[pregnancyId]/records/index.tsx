@@ -1,6 +1,7 @@
-import ComingSoon from '@/components/common/ComingSoon';
+import { useLocalSearchParams } from 'expo-router';
+import { PrenatalRecordsList } from '@/components/protected/records/PrenatalRecords';
 
-/** TODO: 화면을 구현하면 임시 화면을 교체합니다. */
 export default function RecordsScreen() {
-    return <ComingSoon title="진료기록" />;
+    const { pregnancyId } = useLocalSearchParams<{ pregnancyId: string }>();
+    return <PrenatalRecordsList key={pregnancyId} pregnancyId={pregnancyId} />;
 }

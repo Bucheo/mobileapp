@@ -27,6 +27,7 @@ export interface MapFacility {
     longitude: number;
     phone: string | null;
 
+    nightService: boolean | null;
     isDeliveryHospital: boolean;
     hasNestepDoctor: boolean;
 }
