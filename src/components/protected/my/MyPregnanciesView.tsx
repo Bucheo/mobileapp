@@ -170,25 +170,25 @@ export default function MyPregnanciesView() {
                     description="나와 연결된 산모를 한눈에 확인할 수 있어요."
                 >
                     {shownLinked.map((item) => (
-                        <View key={item.id} className="h-[62px] flex-row items-center gap-[8px] rounded-[12px] bg-field pl-[10px] pr-[8px]">
-                            <Avatar name={motherTitle(item)} />
-                            <View className="flex-1">
-                                <Text numberOfLines={1} className="font-pretendard-bold text-[14px] text-ink">
-                                    {motherTitle(item)}
-                                </Text>
-                                <Text numberOfLines={1} className="mt-[3px] font-pretendard text-[11px] text-muted">
-                                    {[item.name, formatDate(item.approved_at) && `${formatDate(item.approved_at)} 연결`]
-                                        .filter(Boolean)
-                                        .join(' · ')}
-                                </Text>
-                            </View>
+                        <View key={item.id} className="h-[62px] flex-row items-center gap-[8px] rounded-[12px] bg-field pr-[8px]">
+                            {/* 카드를 누르면 기록을 봅니다. 기본 설정 버튼은 버튼끼리 겹치지 않게 옆에 둡니다. */}
                             <Pressable
                                 accessibilityRole="button"
                                 accessibilityLabel={`${motherTitle(item)} 기록 보기`}
                                 onPress={() => router.push(`/pregnancies/${item.pregnancy.id}` as Href)}
-                                className="h-[32px] justify-center rounded-full border-[1.5px] border-brand bg-surface px-[13px] active:bg-mint-soft"
+                                className="flex-1 flex-row items-center gap-[12px] self-stretch pl-[10px] active:opacity-60"
                             >
-                                <Text className="font-pretendard-bold text-[12px] text-brand-deep">기록 보기</Text>
+                                <Avatar name={motherTitle(item)} />
+                                <View className="flex-1">
+                                    <Text numberOfLines={1} className="font-pretendard-bold text-[14px] text-ink">
+                                        {motherTitle(item)}
+                                    </Text>
+                                    <Text numberOfLines={1} className="mt-[3px] font-pretendard text-[11px] text-muted">
+                                        {[item.name, formatDate(item.approved_at) && `${formatDate(item.approved_at)} 연결`]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </Text>
+                                </View>
                             </Pressable>
                             <Pressable
                                 accessibilityRole="button"
