@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -93,6 +93,7 @@ export default function MyDoctorsView() {
     const [expanded, setExpanded] = useState({ approved: false, pending: false });
 
     const [hospitalQuery, setHospitalQuery] = useState('');
+    const [settledKeyword, setSettledKeyword] = useState('');
     const [hospital, setHospital] = useState<CareHospital | null>(null);
     const [doctor, setDoctor] = useState<DoctorSearchItem | null>(null);
     const [doctorOpen, setDoctorOpen] = useState(false);
@@ -105,10 +106,18 @@ export default function MyDoctorsView() {
 
     const keyword = hospitalQuery.trim();
     const searchingHospitals = Boolean(keyword) && hospital === null;
+    const canSearchHospitals = searchingHospitals && settledKeyword === keyword;
+
+    useEffect(() => {
+        if (!searchingHospitals) return;
+        const timer = setTimeout(() => setSettledKeyword(keyword), 250);
+        return () => clearTimeout(timer);
+    }, [keyword, searchingHospitals]);
+
     const hospitalList = useQuery({
-        queryKey: ['care-hospitals', keyword],
+        queryKey: ['care-hospitals', canSearchHospitals ? keyword : ''],
         queryFn: ({ signal }) => searchCareHospitalsApi(keyword, signal),
-        enabled: searchingHospitals,
+        enabled: canSearchHospitals,
         staleTime: 5 * 60_000,
         retry: shouldRetry,
     });
