@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 
+import PullToRefresh from '@/components/common/PullToRefresh';
 import { FEED_TABS, getBoard } from '@/constants/protected/community/feed';
 import { useIsLoggedIn } from '@/hooks/use-is-logged-in';
 import { usePostFeed } from '@/hooks/protected/community/usePostFeed';
@@ -72,15 +73,7 @@ export default function CommunityPage() {
                     scrollEventThrottle={64}
                     onScroll={({ nativeEvent }) => setScrolled(nativeEvent.contentOffset.y > SCROLL_TOP_THRESHOLD)}
                     contentContainerStyle={{ paddingBottom: 14 }}
-                    refreshControl={
-                        <RefreshControl
-                            refreshing={feed.isRefetching && !feed.isFetchingNextPage}
-                            onRefresh={() => {
-                                feed.refetch();
-                                if (isHome) popularFeed.refetch();
-                            }}
-                        />
-                    }
+                    refreshControl={<PullToRefresh />}
                 >
                     <View className="px-[16px] pt-[17px]">
                         <Text

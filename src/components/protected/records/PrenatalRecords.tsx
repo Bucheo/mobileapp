@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getPrenatalRecord, getPrenatalRecords, prenatalRecordKey } from '@/api/pregnancies/prenatal-record.api';
 import AppHeader from '@/components/common/AppHeader';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import GuardianReadOnlyBanner from '@/components/protected/GuardianReadOnlyBanner';
 import { useGuardianView } from '@/hooks/pregnancy/useGuardianView';
 import { formatDayTitle, formatIsoTime, kstDateKey } from '@/lib/calendar/date';
@@ -21,7 +22,7 @@ function Frame({ title, children, onBack }: { title: string; children: ReactNode
     const { pregnancyId } = useLocalSearchParams<{ pregnancyId: string }>();
     return <SafeAreaView className="flex-1 bg-field">
         <AppHeader title={title} onBack={onBack} />
-        <ScrollView contentContainerClassName="gap-3 px-4 pb-8 pt-5">
+        <ScrollView contentContainerClassName="gap-3 px-4 pb-8 pt-5" refreshControl={<PullToRefresh />}>
             <GuardianReadOnlyBanner pregnancyId={pregnancyId} />
             {children}
         </ScrollView>

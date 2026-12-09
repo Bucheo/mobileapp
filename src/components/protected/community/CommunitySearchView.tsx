@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import PullToRefresh from '@/components/common/PullToRefresh';
 import { BRAND_RANKS, POPULAR_KEYWORDS } from '@/constants/protected/community/feed';
 import { usePostFeed } from '@/hooks/protected/community/usePostFeed';
 import { useCommunityStore } from '@/lib/communityLocalStore';
@@ -60,7 +61,11 @@ export default function CommunitySearchView() {
                 />
             </View>
 
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
+            <ScrollView
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingBottom: 24 }}
+                refreshControl={<PullToRefresh />}
+            >
                 {keyword ? (
                     <View className="pt-[12px]">
                         <Text className="px-[16px] pb-[6px] font-pretendard text-[12px] text-muted">

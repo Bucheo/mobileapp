@@ -9,10 +9,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getPosts } from '@/api/community/communityFeed.api';
 import { getPregnancyHomeApi } from '@/api/pregnancies/pregnancy-home.api';
 import { getCareContextApi, getMyDashboardApi } from '@/api/user/user.api';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import HelpBanner from '@/components/protected/facilities/HelpBanner';
 import GuardianReadOnlyBanner from '@/components/protected/GuardianReadOnlyBanner';
 import HomeHeader from '@/components/protected/my/HomeHeader';
 import { useGuardianView } from '@/hooks/pregnancy/useGuardianView';
+import { useCountUp } from '@/hooks/use-count-up';
+import { calendarDayHref, kstDateKey } from '@/lib/calendar/date';
 import { getBabyMessage } from '@/lib/protected/pregnancy/baby-message';
 import { guideArticles } from '@/lib/protected/pregnancy-guide/guide-articles';
 import { shouldRetry } from '@/lib/query';
@@ -21,6 +24,18 @@ import type { PostFeedItemResponse } from '@/types/community/communityFeed.type'
 import type { PregnancyHomeDTO } from '@/types/pregnancy/pregnancy-home.type';
 
 const babyImage = require('@/assets/images/pregnancy/home-baby.png');
+const statImages = {
+    symptom: require('@/assets/images/pregnancy/stat-symptom.png'),
+    record: require('@/assets/images/pregnancy/stat-record.png'),
+    schedule: require('@/assets/images/pregnancy/stat-schedule.png'),
+};
+const journeyImage = require('@/assets/images/pregnancy/journey.png');
+const careImages = {
+    doctor: require('@/assets/images/pregnancy/care-doctor.png'),
+    guardian: require('@/assets/images/pregnancy/care-guardian.png'),
+};
+/** 가족 이미지는 아래쪽이 무거워 보여 원 안에서 살짝 올립니다. */
+const guardianLift = { transform: [{ translateY: -2 }] };
 
 const POPULAR_COUNT = 3;
 /** 인기글을 고르기 위해 서버에서 한 번에 가져올 글 수 */
@@ -93,20 +108,45 @@ function IconCircle({ name, size = 44, color = colors['brand-deep'], bg = colors
     );
 }
 
-function Stat({ icon, color, bg, label, value }: {
-    icon: keyof typeof Ionicons.glyphMap;
-    color: string;
+function Stat({ image, imageSize = 30, bg, label, value, onPress }: {
+    image: number;
+    imageSize?: number;
     bg: string;
     label: string;
     value: number | null;
+    onPress: () => void;
 }) {
     return (
-        <View className="flex-1 items-center gap-[6px]">
+        <Pressable accessibilityRole="button" onPress={onPress} className="flex-1 items-center gap-[6px] active:opacity-70">
             <View className="h-[42px] w-[42px] items-center justify-center rounded-[12px]" style={{ backgroundColor: bg }}>
-                <Ionicons name={icon} size={20} color={color} />
+                <Image source={image} contentFit="contain" style={{ width: imageSize, height: imageSize }} />
             </View>
             <Text className="font-pretendard-medium text-[12px] text-ink">{label}</Text>
             <Text className="font-pretendard-bold text-[15px] text-ink">{value ?? '-'}</Text>
+        </Pressable>
+    );
+}
+
+/** "00주 0일 만나기까지 000일". 홈에 들어올 때마다 숫자가 0부터 올라갑니다. */
+function MeetCountdown({ weeks, days, dday }: { weeks: number; days: number; dday: number }) {
+    const progress = useCountUp();
+    const count = (value: number) => Math.round(value * progress);
+
+    return (
+        <View
+            accessible
+            accessibilityLabel={`${weeks}주 ${days}일, 만나기까지 ${dday}일`}
+            className="-mt-[4px] flex-row items-end justify-end gap-[10px] px-[24px] pb-[18px]"
+        >
+            <View className="items-end pb-[8px]">
+                <Text className="font-pretendard-medium text-[12px] text-body">{count(weeks)}주 {count(days)}일</Text>
+                <Text className="font-pretendard-bold text-[15px] text-ink">만나기까지</Text>
+            </View>
+            {/* 숫자 폭을 고정해 올라가는 동안 글자가 흔들리지 않게 합니다. */}
+            <Text className="font-pretendard-extrabold text-[52px] leading-[56px] text-ink" style={{ fontVariant: ['tabular-nums'] }}>
+                {count(dday)}
+            </Text>
+            <Text className="pb-[6px] font-pretendard-bold text-[16px] text-ink">일</Text>
         </View>
     );
 }
@@ -121,9 +161,9 @@ function PregnancySection({ home }: { home: PregnancyHomeDTO }) {
     return (
         <>
             <View className="flex-row rounded-[20px] bg-surface px-[8px] py-[16px]">
-                <Stat icon="heart-outline" color="#EE5A75" bg="#FDE8EC" label="증상일지" value={home.counts.symptom_records} />
-                <Stat icon="document-text-outline" color="#12A57F" bg={colors.mint} label="병원 기록" value={home.counts.prenatal_records} />
-                <Stat icon="calendar-outline" color="#4F7BE8" bg="#E6EEFD" label="이달 일정" value={home.counts.month_schedules} />
+                <Stat image={statImages.symptom} imageSize={24} bg="#FDE8EC" label="증상일지" value={home.counts.symptom_records} onPress={() => go(`/pregnancies/${home.pregnancy_id}/symptoms`)} />
+                <Stat image={statImages.record} bg={colors.mint} label="병원 기록" value={home.counts.prenatal_records} onPress={() => go(`/pregnancies/${home.pregnancy_id}/records`)} />
+                <Stat image={statImages.schedule} bg="#E6EEFD" label="이달 일정" value={home.counts.month_schedules} onPress={() => go(calendar)} />
             </View>
 
             <Card>
@@ -172,24 +212,25 @@ function PregnancySection({ home }: { home: PregnancyHomeDTO }) {
             <Card>
                 <SectionHeader title="다가오는 일정" onMore={() => go(calendar)} />
                 {next ? (
-                    <>
-                        <View className="mt-[16px] flex-row items-center gap-[16px]">
-                            <IconCircle name="calendar-outline" size={62} />
-                            <View className="flex-1">
-                                <Text numberOfLines={1} className="font-pretendard-bold text-[16px] text-ink">{next.title}</Text>
-                                <Text className="mt-[6px] font-pretendard text-[11px] text-muted">
-                                    이 달의 일정 {home.counts.month_schedules}건
-                                </Text>
-                                <Text className="mt-[6px] font-pretendard-bold text-[12px] text-ink">임신 {next.gestational_weeks}주차</Text>
-                            </View>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => router.push(calendarDayHref(home.pregnancy_id, kstDateKey(next.scheduled_at)))}
+                        className="mt-[16px] flex-row items-center gap-[16px] active:opacity-70"
+                    >
+                        <View className="h-[62px] w-[62px] items-center justify-center rounded-full bg-mint">
+                            <Image source={statImages.schedule} contentFit="contain" style={{ width: 44, height: 44 }} />
                         </View>
-                        <View className="mt-[16px] rounded-[14px] bg-[#F3F5F4] px-[16px] py-[14px]">
-                            <Text className="font-pretendard text-[11px] text-muted">{next.place ? `일정 장소 · ${next.place}` : '일정 예정일'}</Text>
-                            <Text className="mt-[6px] font-pretendard-extrabold text-[21px] text-brand-deep">
-                                {scheduleDate(next.scheduled_at)}
+                        <View className="flex-1">
+                            <Text numberOfLines={1} className="font-pretendard-bold text-[16px] text-ink">{next.title}</Text>
+                            <Text numberOfLines={1} className="mt-[6px] font-pretendard-bold text-[12px] text-ink">
+                                일정 예정일 {scheduleDate(next.scheduled_at)}
+                                {next.place ? ` · ${next.place}` : ''}
+                            </Text>
+                            <Text className="mt-[6px] font-pretendard text-[11px] text-muted">
+                                이 달의 일정 {home.counts.month_schedules}건
                             </Text>
                         </View>
-                    </>
+                    </Pressable>
                 ) : (
                     <View className="mt-[16px] items-center rounded-[14px] bg-[#F3F5F4] py-[24px]">
                         <Text className="font-pretendard text-[13px] text-muted">예정된 일정이 없어요.</Text>
@@ -201,10 +242,10 @@ function PregnancySection({ home }: { home: PregnancyHomeDTO }) {
 }
 
 function EmptyPregnancySection() {
-    const perks: { icon: keyof typeof Ionicons.glyphMap; title: string; desc: string; color: string; bg: string }[] = [
-        { icon: 'pulse-outline', title: '40주 여정', desc: '주차별 아기 성장과 몸의 변화를 알려 드려요', color: '#12A57F', bg: colors.mint },
-        { icon: 'calendar-outline', title: '다가오는 일정', desc: '검진·초음파 일정을 미리 챙겨 드려요', color: '#12A57F', bg: colors.mint },
-        { icon: 'people-outline', title: '우리 아이 케어팀', desc: '보호자·담당 의료진과 기록을 함께 볼 수 있어요', color: '#7B72E0', bg: '#ECEBFC' },
+    const perks: { image: number; title: string; desc: string; bg: string }[] = [
+        { image: journeyImage, title: '40주 여정', desc: '주차별 아기 성장과 몸의 변화를 알려 드려요', bg: colors.mint },
+        { image: statImages.schedule, title: '다가오는 일정', desc: '검진·초음파 일정을 미리 챙겨 드려요', bg: colors.mint },
+        { image: careImages.guardian, title: '우리 아이 케어팀', desc: '보호자·담당 의료진과 기록을 함께 볼 수 있어요', bg: '#ECEBFC' },
     ];
     return (
         <>
@@ -230,7 +271,13 @@ function EmptyPregnancySection() {
                 <View className="mt-[18px] gap-[16px]">
                     {perks.map((perk) => (
                         <View key={perk.title} className="flex-row items-center gap-[14px]">
-                            <IconCircle name={perk.icon} color={perk.color} bg={perk.bg} />
+                            <View className="h-[44px] w-[44px] items-center justify-center rounded-full" style={{ backgroundColor: perk.bg }}>
+                                <Image
+                                    source={perk.image}
+                                    contentFit="contain"
+                                    style={[{ width: 32, height: 32 }, perk.image === careImages.guardian && guardianLift]}
+                                />
+                            </View>
                             <View className="flex-1">
                                 <Text className="font-pretendard-bold text-[14px] text-ink">{perk.title}</Text>
                                 <Text className="mt-[4px] font-pretendard text-[11.5px] text-muted">{perk.desc}</Text>
@@ -264,18 +311,27 @@ function CareTeamCard() {
                     </View>
                 )}
                 {members.slice(0, 3).map((member) => (
-                    <View key={member.key} className="flex-row items-center gap-[12px]">
-                        <IconCircle
-                            name={member.mom ? 'medkit-outline' : 'people-outline'}
-                            size={42}
-                            color={member.mom ? '#12A57F' : '#7B72E0'}
-                            bg={member.mom ? colors.mint : '#ECEBFC'}
-                        />
+                    <Pressable
+                        key={member.key}
+                        accessibilityRole="button"
+                        onPress={() => go(member.mom ? '/my/my-doctors' : '/my/my-guardians')}
+                        className="flex-row items-center gap-[12px] active:opacity-70"
+                    >
+                        <View
+                            className="h-[42px] w-[42px] items-center justify-center rounded-full"
+                            style={{ backgroundColor: member.mom ? colors.mint : '#ECEBFC' }}
+                        >
+                            <Image
+                                source={member.mom ? careImages.doctor : careImages.guardian}
+                                contentFit="contain"
+                                style={[{ width: 28, height: 28 }, !member.mom && guardianLift]}
+                            />
+                        </View>
                         <View className="flex-1">
                             <Text numberOfLines={1} className="font-pretendard-bold text-[13px] text-ink">{member.name}</Text>
                             <Text numberOfLines={1} className="mt-[3px] font-pretendard text-[11px] text-muted">{member.role}</Text>
                         </View>
-                    </View>
+                    </Pressable>
                 ))}
             </View>
         </Card>
@@ -412,6 +468,7 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
                 <HomeHeader pregnancyId={pregnancyId} />
                 <GuardianReadOnlyBanner pregnancyId={pregnancyId} className="mx-[16px] mt-[4px]" />
                 <ScrollView
+                    refreshControl={<PullToRefresh />}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingTop: 12, paddingBottom: 40 + insets.bottom }}
                 >
@@ -450,14 +507,7 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
                     </View>
 
                     {registered && data && (
-                        <View className="-mt-[4px] flex-row items-end justify-end gap-[10px] px-[24px] pb-[18px]">
-                            <View className="items-end pb-[8px]">
-                                <Text className="font-pretendard-medium text-[12px] text-body">{data.gestational_weeks}주 {data.gestational_days}일</Text>
-                                <Text className="font-pretendard-bold text-[15px] text-ink">만나기까지</Text>
-                            </View>
-                            <Text className="font-pretendard-extrabold text-[52px] leading-[56px] text-ink">{dday}</Text>
-                            <Text className="pb-[6px] font-pretendard-bold text-[16px] text-ink">일</Text>
-                        </View>
+                        <MeetCountdown weeks={data.gestational_weeks} days={data.gestational_days} dday={dday ?? 0} />
                     )}
 
                     <View className="gap-[16px] px-[16px]">

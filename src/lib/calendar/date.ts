@@ -1,3 +1,5 @@
+import type { Href } from 'expo-router';
+
 // 캘린더 날짜 계산. 서버가 한국 시간(KST, 서머타임 없음) 기준이라 UTC+9 로 직접 계산합니다.
 const KST_OFFSET_MS = 9 * 3_600_000;
 const DAY_MS = 86_400_000;
@@ -136,3 +138,14 @@ const SYMPTOM_LABELS: Record<string, string> = {
 
 export const formatSymptoms = (symptoms: string[]) =>
     symptoms.map((symptom) => SYMPTOM_LABELS[symptom] ?? symptom).join(', ') || '증상 기록';
+
+/** YYYY-MM-DD 형식의 실제 있는 날짜인지 확인합니다. */
+export function isDateKey(value: string | undefined): value is string {
+    if (!value || !/^20\d\d-\d\d-\d\d$/.test(value)) return false;
+    const date = new Date(value);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+/** 일정 상세 화면 주소 */
+export const calendarDayHref = (pregnancyId: string | number, dateKey: string) =>
+    `/pregnancies/${pregnancyId}/calendar/${dateKey}` as Href;

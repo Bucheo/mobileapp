@@ -16,6 +16,8 @@ import {
 import { logoutApi } from '@/api/auth/auth.api';
 import ErrorComponent from '@/components/common/ErrorComponent';
 import Loading from '@/components/common/Loading';
+import PullToRefresh from '@/components/common/PullToRefresh';
+import { formatPhone } from '@/lib/format';
 import { shouldRetry } from '@/lib/query';
 import type { ProfileEditPayload } from '@/types/user/user.type';
 import { colors, layout } from '@/styles/tokens';
@@ -25,19 +27,14 @@ const NICKNAME_PATTERN = /^[가-힣A-Za-z0-9]{2,10}$/;
 const PHONE_PATTERN = /^[0-9]{10,11}$/;
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const PROVIDER_NAMES: Record<string, string> = { KAKAO: '카카오', NAVER: '네이버', GOOGLE: '구글' };
+/** 가입 방법별 이름과 배지 색 */
+const PROVIDERS: Record<string, { name: string; background: string; color: string }> = {
+    KAKAO: { name: '카카오', background: colors.banner, color: '#191600' },
+    NAVER: { name: '네이버', background: '#03C75A', color: '#FFFFFF' },
+    GOOGLE: { name: '구글', background: '#4285F4', color: '#FFFFFF' },
+};
 
 const onlyDigits = (value: string) => value.replace(/\D/g, '');
-
-/** 01012345678 → 010-1234-5678 */
-function formatPhone(value: string): string {
-    const digits = onlyDigits(value).slice(0, 11);
-    if (digits.length < 4) return digits;
-    if (digits.length < 8) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
-    return digits.length === 11
-        ? `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
-        : `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
-}
 
 const formatDate = (value: string | null) => (value ? value.slice(0, 10).replaceAll('-', '.') : '—');
 
@@ -225,11 +222,13 @@ export default function MyPageView() {
         const approvedGuardians = guardians.filter((item) => item.approved).length;
         const pendingGuardians = guardians.length - approvedGuardians;
         const doctors = care.data?.requests.filter((item) => item.status === 'APPROVED').length ?? 0;
-        const provider = PROVIDER_NAMES[profile.user_provider];
+        const provider = PROVIDERS[profile.user_provider];
+        const providerColor = provider?.color ?? colors.ink;
 
         return (
             <ScrollView
                 ref={scrollRef}
+                refreshControl={<PullToRefresh />}
                 onContentSizeChange={handleContentSizeChange}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}
@@ -310,10 +309,13 @@ export default function MyPageView() {
 
                     <View className="mt-[28px]">
                         <Label>가입 방법</Label>
-                        <View className="h-[27px] flex-row items-center gap-[8px] self-start rounded-full bg-banner px-[13px] pl-[11px]">
-                            <View className="h-[7px] w-[7px] rounded-full bg-[#191600]" />
-                            <Text className="font-pretendard-bold text-[13px] text-[#191600]">
-                                {provider ? `${provider} 계정으로 가입` : profile.user_provider}
+                        <View
+                            className="h-[27px] flex-row items-center gap-[8px] self-start rounded-full px-[13px] pl-[11px]"
+                            style={{ backgroundColor: provider?.background ?? colors.field }}
+                        >
+                            <View className="h-[7px] w-[7px] rounded-full" style={{ backgroundColor: providerColor }} />
+                            <Text className="font-pretendard-bold text-[13px]" style={{ color: providerColor }}>
+                                {provider ? `${provider.name} 계정으로 가입` : profile.user_provider}
                             </Text>
                         </View>
                     </View>
