@@ -11,6 +11,7 @@ import {
 import AppHeader from "@/components/common/AppHeader";
 import BottomNavigation from "@/components/common/BottomNavigation";
 import FilterChip from "@/components/common/FilterChip";
+import PullToRefresh from '@/components/common/PullToRefresh';
 import FacilityDetailsCard from "@/components/protected/facilities/FacilityDetailsCard";
 import EmergencyNotice from "@/components/protected/facilities/EmergencyNotice";
 import HelpBanner from "@/components/protected/facilities/HelpBanner";
@@ -94,6 +95,8 @@ export default function FacilitiesScreen() {
                 style={{ flex: 1 }}
                 contentContainerStyle={{ padding: 16, gap: 16 }}
                 scrollEnabled={!mapInteracting}
+                // 지도를 움직이는 동안에는 새로고침이 끼어들지 않게 합니다.
+                refreshControl={<PullToRefresh enabled={!mapInteracting} />}
                 canCancelContentTouches={false}
                 keyboardShouldPersistTaps="handled"
             >

@@ -138,7 +138,7 @@ export default function JoinAdditional({
             <Field
                 label="전화번호"
                 required
-                message={errors.userPhone ? error(errors.userPhone) : hint('숫자만 입력해 주세요.')}
+                message={errors.userPhone ? error(errors.userPhone) : undefined}
             >
                 <Input
                     value={values.userPhone}
@@ -147,7 +147,7 @@ export default function JoinAdditional({
                     keyboardType="number-pad"
                     autoComplete="tel"
                     textContentType="telephoneNumber"
-                    maxLength={11}
+                    maxLength={13}
                 />
             </Field>
 

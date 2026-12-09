@@ -97,7 +97,8 @@ export default function PregnancyUpdateForm({ pregnancyId }: { pregnancyId: stri
             </StatusFrame>
         );
     }
-    if (error || data.kind === 'ended') {
+    // 불러온 값이 있으면 다시 불러오기에 실패해도 입력 중인 폼을 그대로 둡니다.
+    if (!data || data.kind === 'ended') {
         const message = error
             ? error.message || '임신 정보를 불러오지 못했습니다.'
             : '종료된 임신 정보는 수정할 수 없습니다.';

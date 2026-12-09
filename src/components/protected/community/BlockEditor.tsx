@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import PullToRefresh from '@/components/common/PullToRefresh';
 import { moveMedia, type MoveDirection, type TextCursor } from '@/lib/protected/community/blocks';
 import { cn } from '@/lib/utils';
 import { colors } from '@/styles/tokens';
@@ -95,6 +96,7 @@ export default function BlockEditor({
         <ScrollView
             className="flex-1"
             keyboardShouldPersistTaps="handled"
+            refreshControl={<PullToRefresh />}
             contentContainerStyle={{ flexGrow: 1, gap: 8, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 12 }}
         >
             {blocks.map((block, index) => {

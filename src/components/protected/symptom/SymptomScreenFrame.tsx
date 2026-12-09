@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
 import AppHeader from '@/components/common/AppHeader';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import GuardianReadOnlyBanner from '@/components/protected/GuardianReadOnlyBanner';
 
 import SymptomButton from './SymptomButton';
@@ -14,13 +15,11 @@ interface SymptomScreenFrameProps {
     children: ReactNode;
     footer?: ReactNode;
     scrollEnabled?: boolean;
-    refreshing?: boolean;
-    onRefresh?: () => void;
 }
 
 /** 증상일지 화면 공통 틀: 안전 영역, 헤더, 스크롤, 키보드 가림 방지, 하단 영역 */
 export default function SymptomScreenFrame({
-    children, footer, scrollEnabled = true, refreshing = false, onRefresh,
+    children, footer, scrollEnabled = true,
 }: SymptomScreenFrameProps) {
     // 네이티브 SafeAreaView 는 (protected)/_layout.tsx 가 탭바 표시 중에 덮어쓰는 하단 안전 영역(0)을 무시해
     // 탭바 위에 흰 여백이 생깁니다. 훅은 그 값을 따르므로, 탭바가 있으면 하단 여백이 0이 됩니다.
@@ -35,11 +34,8 @@ export default function SymptomScreenFrame({
                     contentContainerStyle={styles.content}
                     scrollEnabled={scrollEnabled}
                     keyboardShouldPersistTaps="handled"
-                    refreshControl={
-                        onRefresh
-                            ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.mint} />
-                            : undefined
-                    }
+                    // 강도 슬라이더를 끄는 동안에는 새로고침이 끼어들지 않게 합니다.
+                    refreshControl={<PullToRefresh enabled={scrollEnabled} />}
                 >
                     <GuardianReadOnlyBanner pregnancyId={pregnancyId} />
                     {children}

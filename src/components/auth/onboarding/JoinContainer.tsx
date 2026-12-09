@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { checkDuplicationNicknameApi, socialJoinApi } from '@/api/auth/auth.api';
+import { formatPhone } from '@/lib/format';
 import {
     formatBirthInput,
     NICKNAME_REGEX,
@@ -22,6 +23,7 @@ import {
     validateJoinForm,
     type JoinFormErrors,
 } from '@/lib/joinForm';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import { layout } from '@/styles/tokens';
 import type { JoinFormValues, NicknameStatus } from '@/types/auth/auth.type';
 
@@ -64,8 +66,8 @@ export default function JoinContainer() {
     const onChange = <K extends keyof JoinFormValues>(key: K, value: JoinFormValues[K]) => {
         let next = value;
         if (key === 'userBirth') next = formatBirthInput(value as string) as JoinFormValues[K];
-        // 숫자 이외의 문자는 입력 즉시 제거
-        if (key === 'userPhone') next = (value as string).replace(/\D/g, '') as JoinFormValues[K];
+        // 숫자 이외의 문자는 지우고 사이에 "-" 를 넣습니다.
+        if (key === 'userPhone') next = formatPhone(value as string) as JoinFormValues[K];
         // 닉네임을 바꾸면 이전 중복 확인 결과는 무효가 됩니다.
         if (key === 'userNickname') {
             latestNickname.current = value as string;
@@ -115,7 +117,8 @@ export default function JoinContainer() {
             // 화면 입력 형식(YYYY.MM.DD)을 서버 형식(YYYY-MM-DD)으로 변환
             user_birth: values.userBirth.replace(/\./g, '-'),
             user_nickname: values.userNickname,
-            user_phone: values.userPhone,
+            // 서버에는 숫자만 보냅니다.
+            user_phone: values.userPhone.replace(/\D/g, ''),
             agree_terms: values.agreeTerms,
             agree_health_data: values.agreeHealthData,
         });
@@ -129,6 +132,7 @@ export default function JoinContainer() {
             >
                 <ScrollView
                     keyboardShouldPersistTaps="handled"
+                    refreshControl={<PullToRefresh />}
                     contentContainerStyle={{
                         paddingTop: insets.top + 56,
                         paddingBottom: insets.bottom + 32,

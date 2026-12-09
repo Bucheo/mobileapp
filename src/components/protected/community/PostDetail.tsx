@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 
+import PullToRefresh from '@/components/common/PullToRefresh';
 import { getBoard } from '@/constants/protected/community/feed';
 import { formatPostTime } from '@/lib/format';
 import { openKakaoMap } from '@/lib/kakaoMap';
@@ -120,7 +121,7 @@ export default function PostDetail({
     return (
         <CommunityLayout>
             <CommunityHeader />
-            <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled">
+            <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" refreshControl={<PullToRefresh />}>
                 {bannerVisible && <EncouragementBanner onClose={() => setBannerVisible(false)} />}
 
                 <View className="border-b border-line px-[16px] pb-[12px] pt-[16px]">
