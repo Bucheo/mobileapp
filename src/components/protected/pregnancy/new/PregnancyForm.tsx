@@ -13,6 +13,7 @@ import {
     type History,
     type NewFormValues,
 } from '@/lib/protected/pregnancy/newForm';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import { cn } from '@/lib/utils';
 import { colors, layout } from '@/styles/tokens';
 
@@ -171,6 +172,7 @@ export default function PregnancyForm({
 
                     <ScrollView
                         className="flex-1 bg-canvas"
+                        refreshControl={<PullToRefresh />}
                         keyboardShouldPersistTaps="handled"
                         contentContainerStyle={{ paddingBottom: insets.bottom }}
                     >

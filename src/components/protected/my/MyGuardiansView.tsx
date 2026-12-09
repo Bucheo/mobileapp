@@ -8,6 +8,7 @@ import { decideGuardianApi, getMyDashboardApi, type GuardianAction } from '@/api
 import AppHeader from '@/components/common/AppHeader';
 import ErrorComponent from '@/components/common/ErrorComponent';
 import Loading from '@/components/common/Loading';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import HelpBanner from '@/components/protected/facilities/HelpBanner';
 import Toast, { showToast } from '@/components/protected/community/Toast';
 import { shouldRetry } from '@/lib/query';
@@ -130,6 +131,7 @@ export default function MyGuardiansView() {
 
         return (
             <ScrollView
+                refreshControl={<PullToRefresh />}
                 contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 + insets.bottom }}
                 showsVerticalScrollIndicator={false}
             >

@@ -27,7 +27,6 @@ export default function SymptomListScreen() {
     const { pregnancyId } = useLocalSearchParams<{ pregnancyId: string }>();
     const [period, setPeriod] = useState(DEFAULT_PERIOD_VALUE);
     const [selected, setSelected] = useState<SymptomType[]>([]);
-    const [refreshing, setRefreshing] = useState(false);
     const periodDays = PERIOD_OPTIONS.find((option) => option.value === period)?.days ?? null;
     const baseKey = ['symptom', pregnancyId] as const;
     const { guardian, canWrite } = useGuardianView(pregnancyId);
@@ -58,14 +57,10 @@ export default function SymptomListScreen() {
         retry: shouldRetry,
     });
 
-    const refresh = async () => {
-        setRefreshing(true);
-        await Promise.all([list.refetch(), any.refetch(), summary.refetch()]);
-        setRefreshing(false);
-    };
+    const retry = () => Promise.all([list.refetch(), any.refetch(), summary.refetch()]);
 
     // 처음 불러오는 중이거나 실패하면 안내 화면을 보여 줍니다.
-    if (!any.data) return <SymptomStatus error={any.error} onRetry={refresh} />;
+    if (!any.data) return <SymptomStatus error={any.error} onRetry={retry} />;
 
     const toggle = (symptom: SymptomType) =>
         setSelected((current) =>
@@ -79,7 +74,7 @@ export default function SymptomListScreen() {
 
     return (
         // 하단바는 (protected)/_layout.tsx 의 공통 MainTabBar 가 그립니다. 여기서 따로 그리지 않습니다.
-        <SymptomScreenFrame refreshing={refreshing} onRefresh={refresh}>
+        <SymptomScreenFrame>
             <View style={styles.titleRow}>
                 <Text accessibilityRole="header" style={styles.title}>{guardian ? '산모의 증상 기록' : '나의 증상 기록'}</Text>
                 <PeriodSelect value={period} onChange={setPeriod} />

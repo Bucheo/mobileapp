@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getCurrentPregnancyApi } from '@/api/pregnancies/pregnancy.api';
 import BottomNavigation, { type BottomNavigationItem } from '@/components/common/BottomNavigation';
+import { useDefaultMother } from '@/hooks/pregnancy/useDefaultMother';
 import { shouldRetry } from '@/lib/query';
 import { layout } from '@/styles/tokens';
 
@@ -45,7 +46,11 @@ export default function MainTabBar({ pathname = '' }: { pathname?: string }) {
         enabled: pathPregnancyId === undefined,
         retry: shouldRetry,
     });
-    const pregnancyId = pathPregnancyId ?? (currentPregnancy.data ? String(currentPregnancy.data.id) : undefined);
+    // 내 임신 정보가 없는 보호자는 디폴트 산모의 기록으로 이동합니다.
+    const { defaultPregnancyId } = useDefaultMother();
+    const ownId = currentPregnancy.data?.id;
+    const fallbackId = ownId ?? (currentPregnancy.data === null ? defaultPregnancyId : undefined);
+    const pregnancyId = pathPregnancyId ?? (fallbackId === undefined ? undefined : String(fallbackId));
 
     // 임신 정보를 새로 등록한 직후에는 캐시가 비어 있을 수 있어, 아직 없으면 화면을 옮길 때 다시 확인합니다.
     const { refetch } = currentPregnancy;

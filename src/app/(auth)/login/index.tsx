@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { socialLoginApi, type SocialProvider } from '@/api/auth/auth.api';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import { layout } from '@/styles/tokens';
 
 const LOGIN_BUTTONS: {
@@ -67,7 +68,11 @@ export default function LoginScreen() {
     };
 
     return (
-        <View className="flex-1 items-center bg-white">
+        <ScrollView
+            className="flex-1 bg-white"
+            contentContainerStyle={{ flexGrow: 1, alignItems: 'center' }}
+            refreshControl={<PullToRefresh />}
+        >
             <View
                 className="flex-1 w-full px-[20px]"
                 style={{
@@ -152,6 +157,6 @@ export default function LoginScreen() {
                     </Text>
                 </View>
             </View>
-        </View>
+        </ScrollView>
     );
 }

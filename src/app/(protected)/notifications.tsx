@@ -6,6 +6,7 @@ import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { getNotifications, NOTIFICATION_KEY, readNotification, type UserNotification } from '@/api/user/notification.api';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import { notificationDestination } from '@/lib/notificationRoute';
 import { colors } from '@/styles/tokens';
 
@@ -50,7 +51,7 @@ export default function NotificationHistory() {
                 </Pressable>
                 <Text accessibilityRole="header" className="font-pretendard-extrabold text-xl text-ink">알림 기록</Text>
             </View>
-            <ScrollView contentContainerClassName="gap-3 px-5 py-5">
+            <ScrollView contentContainerClassName="gap-3 px-5 py-5" refreshControl={<PullToRefresh />}>
                 {history.isPending && <Text className="font-pretendard text-muted">알림을 불러오는 중이에요.</Text>}
                 {history.isError && <Pressable accessibilityRole="button" onPress={() => void history.refetch()}>
                     <Text className="font-pretendard-bold text-brand-deep">알림을 불러오지 못했어요. 다시 시도</Text>
