@@ -151,7 +151,7 @@ function MeetCountdown({ weeks, days, dday }: { weeks: number; days: number; dda
     );
 }
 
-function PregnancySection({ home }: { home: PregnancyHomeDTO }) {
+function PregnancySection({ home, canWrite }: { home: PregnancyHomeDTO; canWrite: boolean }) {
     const weeks = `${home.gestational_weeks}주 ${home.gestational_days}일`;
     const progress = Math.min(100, Math.max(0, ((home.gestational_weeks * 7 + home.gestational_days) / 280) * 100));
     const next = home.upcoming_schedules[0];
@@ -167,7 +167,21 @@ function PregnancySection({ home }: { home: PregnancyHomeDTO }) {
             </View>
 
             <Card>
-                <Text className="font-pretendard-bold text-[17px] text-ink">우리의 40주 여정</Text>
+                <View className="flex-row items-center justify-between">
+                    <Text className="font-pretendard-bold text-[17px] text-ink">우리의 40주 여정</Text>
+                    {/* 보호자는 조회만 가능하므로 산모 본인에게만 수정 진입점을 보여 줍니다. */}
+                    {canWrite && (
+                        <Pressable
+                            accessibilityRole="button"
+                            hitSlop={8}
+                            onPress={() => go(`/pregnancies/${home.pregnancy_id}/update`)}
+                            className="flex-row items-center gap-[4px] active:opacity-70"
+                        >
+                            <Ionicons name="create-outline" size={14} color={colors['brand-deep']} />
+                            <Text className="font-pretendard-bold text-[12px] text-brand-deep">임신 정보 수정</Text>
+                        </Pressable>
+                    )}
+                </View>
                 <Text className="mt-[18px] font-pretendard text-[12px] text-muted">
                     지금 {babyNames || '아기'}는
                 </Text>
@@ -521,7 +535,7 @@ export default function MyHomeView({ pregnancyId: routePregnancyId }: { pregnanc
                         )}
                         {data && (
                             <>
-                                <PregnancySection home={data} />
+                                <PregnancySection home={data} canWrite={canWrite} />
                                 {/* 케어팀은 내 정보라서 산모의 홈에서는 숨깁니다. */}
                                 {canWrite && <CareTeamCard />}
                             </>
