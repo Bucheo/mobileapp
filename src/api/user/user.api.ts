@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 
 import { apiRequest } from '@/api/client';
-import type { CareContext, DoctorSearchItem, MyDashboard, ProfileEditPayload } from '@/types/user/user.type';
+import type { CareContext, CareHospital, DoctorSearchItem, MyDashboard, ProfileEditPayload } from '@/types/user/user.type';
 
 export const getMyDashboardApi = (signal?: AbortSignal) =>
     apiRequest<MyDashboard>('/users/me/dashboard', { signal });
@@ -32,6 +32,9 @@ export type GuardianAction = 'accept' | 'reject' | 'remove';
 /** 보호자 요청을 수락·거절하거나 연결된 보호자를 제거합니다. */
 export const decideGuardianApi = (id: number, action: GuardianAction) =>
     apiRequest<null>(`/users/me/dashboard/guardians/${id}`, { method: 'PATCH', body: { action } });
+
+export const searchCareHospitalsApi = (query: string, signal?: AbortSignal) =>
+    apiRequest<CareHospital[]>('/pregnancies/care-hospitals', { query: { query }, signal });
 
 /** 병원(hospital_id)에 소속된 승인된 의료진 목록 */
 export const getHospitalDoctorsApi = (hospitalId: number, signal?: AbortSignal) =>

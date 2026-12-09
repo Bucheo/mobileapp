@@ -55,6 +55,12 @@ export interface CareContext {
 }
 
 /** GET /pregnancies/doctors */
+export interface CareHospital {
+    id: number;
+    hospital_name: string;
+    hospital_address: string;
+}
+
 export interface DoctorSearchItem {
     id: number;
     doctor_name: string;
