@@ -4,3 +4,9 @@ export interface ApiResponseDTO<T = null> {
     message: string;
     data: T | null;
 }
+
+
+export interface LabelValue {
+    label: string;
+    value: string;
+}
