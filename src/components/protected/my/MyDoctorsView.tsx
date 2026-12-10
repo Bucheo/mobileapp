@@ -1,20 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getHospitals } from '@/api/facilities/facilities.api';
-import { getCareContextApi, getHospitalDoctorsApi, requestCareApi } from '@/api/user/user.api';
+import { getCareContextApi, getHospitalDoctorsApi, requestCareApi, searchCareHospitalsApi } from '@/api/user/user.api';
 import AppHeader from '@/components/common/AppHeader';
 import ErrorComponent from '@/components/common/ErrorComponent';
 import Loading from '@/components/common/Loading';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import Toast, { showToast } from '@/components/protected/community/Toast';
 import HelpBanner from '@/components/protected/facilities/HelpBanner';
 import { shouldRetry } from '@/lib/query';
 import { colors, layout } from '@/styles/tokens';
-import type { HospitalVO } from '@/types/facilities/facilities.type';
-import type { CareRequest, DoctorSearchItem } from '@/types/user/user.type';
+import type { CareHospital, CareRequest, DoctorSearchItem } from '@/types/user/user.type';
 
 const CARE_KEY = ['care-context'];
 /** "더보기" 전에 보여 줄 항목 수 */
@@ -94,7 +93,8 @@ export default function MyDoctorsView() {
     const [expanded, setExpanded] = useState({ approved: false, pending: false });
 
     const [hospitalQuery, setHospitalQuery] = useState('');
-    const [hospital, setHospital] = useState<HospitalVO | null>(null);
+    const [settledKeyword, setSettledKeyword] = useState('');
+    const [hospital, setHospital] = useState<CareHospital | null>(null);
     const [doctor, setDoctor] = useState<DoctorSearchItem | null>(null);
     const [doctorOpen, setDoctorOpen] = useState(false);
 
@@ -104,21 +104,25 @@ export default function MyDoctorsView() {
         retry: shouldRetry,
     });
 
-    // 전체 의료기관 목록을 한 번 받아 두고 산부인과만 이름으로 거릅니다. (frontapp 과 동일)
+    const keyword = hospitalQuery.trim();
+    const searchingHospitals = Boolean(keyword) && hospital === null;
+    const canSearchHospitals = searchingHospitals && settledKeyword === keyword;
+
+    useEffect(() => {
+        if (!searchingHospitals) return;
+        const timer = setTimeout(() => setSettledKeyword(keyword), 250);
+        return () => clearTimeout(timer);
+    }, [keyword, searchingHospitals]);
+
     const hospitalList = useQuery({
-        queryKey: ['my-hospitals'],
-        queryFn: ({ signal }) => getHospitals(signal),
+        queryKey: ['care-hospitals', canSearchHospitals ? keyword : ''],
+        queryFn: ({ signal }) => searchCareHospitalsApi(keyword, signal),
+        enabled: canSearchHospitals,
         staleTime: 5 * 60_000,
         retry: shouldRetry,
     });
 
-    const matches = useMemo(() => {
-        const keyword = hospitalQuery.trim().toLowerCase();
-        if (!keyword || hospital) return undefined;
-        return (hospitalList.data ?? [])
-            .filter((item) => item.from_obgyn_list && item.hospital_name.toLowerCase().includes(keyword))
-            .slice(0, 12);
-    }, [hospitalList.data, hospitalQuery, hospital]);
+    const matches = hospitalList.data ?? [];
 
     const doctors = useQuery({
         queryKey: ['my-doctors', hospital?.id],
@@ -153,7 +157,7 @@ export default function MyDoctorsView() {
         setDoctorOpen(false);
     }
 
-    function selectHospital(item: HospitalVO) {
+    function selectHospital(item: CareHospital) {
         setHospital(item);
         setHospitalQuery(item.hospital_name);
         setDoctor(null);
@@ -219,6 +223,7 @@ export default function MyDoctorsView() {
 
         return (
             <ScrollView
+                refreshControl={<PullToRefresh />}
                 contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 + insets.bottom }}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
@@ -262,7 +267,8 @@ export default function MyDoctorsView() {
                             <TextInput
                                 value={hospitalQuery}
                                 onChangeText={onChangeQuery}
-                                placeholder="병원 이름을 입력해 주세요"
+                                placeholder="병원 이름 또는 주소를 입력해 주세요"
+                                maxLength={100}
                                 placeholderTextColor={colors.placeholder}
                                 returnKeyType="search"
                                 autoCorrect={false}
@@ -270,7 +276,7 @@ export default function MyDoctorsView() {
                             />
                         </View>
 
-                        {matches && (
+                        {searchingHospitals && (
                             <View className="mt-[8px] max-h-[260px] overflow-hidden rounded-[12px] border border-outline bg-surface">
                                 {hospitalList.isPending ? (
                                     <Text className="px-[14px] py-[14px] font-pretendard text-[13px] text-muted">병원 목록을 불러오는 중이에요…</Text>
@@ -280,7 +286,7 @@ export default function MyDoctorsView() {
                                     </Text>
                                 ) : matches.length === 0 ? (
                                     <Text className="px-[14px] py-[14px] font-pretendard text-[13px] text-muted">
-                                        일치하는 산부인과 병원이 없어요.
+                                        일치하는 병원이 없어요.
                                     </Text>
                                 ) : (
                                     <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">

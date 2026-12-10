@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
+
+import PullToRefresh from '@/components/common/PullToRefresh';
 
 interface ComingSoonProps {
     title: string;
@@ -12,7 +14,11 @@ export default function ComingSoon({
     description = '화면을 준비 중이에요.',
 }: ComingSoonProps) {
     return (
-        <View className="flex-1 items-center justify-center bg-surface px-[24px]">
+        <ScrollView
+            className="flex-1 bg-surface"
+            contentContainerClassName="grow items-center justify-center px-[24px]"
+            refreshControl={<PullToRefresh />}
+        >
             <Text className="font-pretendard-bold text-[18px] leading-[26px] text-ink">{title}</Text>
             <Text className="mt-[8px] font-pretendard text-[14px] leading-[20px] text-muted">
                 {description}
@@ -26,6 +32,6 @@ export default function ComingSoon({
                     홈으로 가기
                 </Text>
             </Pressable>
-        </View>
+        </ScrollView>
     );
 }

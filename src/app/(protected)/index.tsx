@@ -1,9 +1,10 @@
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { BackHandler, Pressable, Text, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logoutApi } from '@/api/auth/auth.api';
 import { getCurrentPregnancyApi } from '@/api/pregnancies/pregnancy.api';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import { colors } from '@/styles/tokens';
 
 
@@ -44,6 +45,12 @@ export default function HomeScreen() {
         }, []),
     );
 
+    // 당겨서 새로고침할 때는 버튼을 잠그지 않고, 실패하면 알고 있던 값을 그대로 둡니다.
+    const refreshPregnancy = () =>
+        getCurrentPregnancyApi()
+            .then((result) => setPregnancyId(result.data?.id ?? null))
+            .catch(() => {});
+
     const handlePregnancyPress = () => {
         if (pregnancyId !== null) {
             router.push({
@@ -73,7 +80,10 @@ export default function HomeScreen() {
 
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
-            <View className="flex-1 justify-center gap-4 px-6">
+            <ScrollView
+                contentContainerClassName="grow justify-center gap-4 px-6 py-6"
+                refreshControl={<PullToRefresh onRefresh={refreshPregnancy} />}
+            >
                 <Text className="mb-4 font-pretendard-bold text-2xl text-ink">
                     NESTEP
                 </Text>
@@ -136,6 +146,14 @@ export default function HomeScreen() {
 
                 <Pressable
                     accessibilityRole="button"
+                    onPress={() => router.push('/notifications')}
+                    className="rounded-2xl border border-brand bg-white p-5 active:opacity-70"
+                >
+                    <Text className="font-pretendard-bold text-base text-brand">알림 기록</Text>
+                </Pressable>
+
+                <Pressable
+                    accessibilityRole="button"
                     accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
                     disabled={loggingOut}
                     onPress={handleLogout}
@@ -145,7 +163,7 @@ export default function HomeScreen() {
                         {loggingOut ? '로그아웃 중...' : '로그아웃'}
                     </Text>
                 </Pressable>
-            </View>
+            </ScrollView>
         </SafeAreaView>
     );
 }

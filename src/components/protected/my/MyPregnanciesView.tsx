@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,8 +9,10 @@ import { getMyDashboardApi, requestGuardianApi } from '@/api/user/user.api';
 import AppHeader from '@/components/common/AppHeader';
 import ErrorComponent from '@/components/common/ErrorComponent';
 import Loading from '@/components/common/Loading';
+import PullToRefresh from '@/components/common/PullToRefresh';
 import Toast, { showToast } from '@/components/protected/community/Toast';
 import HelpBanner from '@/components/protected/facilities/HelpBanner';
+import { useDefaultMother } from '@/hooks/pregnancy/useDefaultMother';
 import { shouldRetry } from '@/lib/query';
 import { colors, layout } from '@/styles/tokens';
 import type { MyDashboard } from '@/types/user/user.type';
@@ -130,6 +133,12 @@ export default function MyPregnanciesView() {
         onError: (error) => showToast(error.message),
     });
 
+    const { defaultPregnancyId, setDefaultMother } = useDefaultMother();
+    const chooseDefault = (item: Linked) =>
+        setDefaultMother(item.pregnancy.id)
+            .then(() => showToast(`${motherTitle(item)}, 기본 산모로 설정했어요`))
+            .catch(() => showToast('기본 산모를 저장하지 못했어요.'));
+
     const trimmed = code.trim();
     const canSubmit = trimmed.length > 0 && !request.isPending;
 
@@ -150,6 +159,7 @@ export default function MyPregnanciesView() {
 
         return (
             <ScrollView
+                refreshControl={<PullToRefresh />}
                 contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 + insets.bottom }}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
@@ -160,26 +170,39 @@ export default function MyPregnanciesView() {
                     description="나와 연결된 산모를 한눈에 확인할 수 있어요."
                 >
                     {shownLinked.map((item) => (
-                        <View key={item.id} className="h-[62px] flex-row items-center gap-[12px] rounded-[12px] bg-field pl-[10px] pr-[8px]">
-                            <Avatar name={motherTitle(item)} />
-                            <View className="flex-1">
-                                <Text numberOfLines={1} className="font-pretendard-bold text-[14px] text-ink">
-                                    {motherTitle(item)}
-                                </Text>
-                                <Text numberOfLines={1} className="mt-[3px] font-pretendard text-[11px] text-muted">
-                                    {[item.name, formatDate(item.approved_at) && `${formatDate(item.approved_at)} 연결`]
-                                        .filter(Boolean)
-                                        .join(' · ')}
-                                </Text>
-                            </View>
+                        <View key={item.id} className="h-[62px] flex-row items-center gap-[8px] rounded-[12px] bg-field pr-[8px]">
+                            {/* 카드를 누르면 기록을 봅니다. 기본 설정 버튼은 버튼끼리 겹치지 않게 옆에 둡니다. */}
                             <Pressable
                                 accessibilityRole="button"
                                 accessibilityLabel={`${motherTitle(item)} 기록 보기`}
-                                // 보호자용 임신 기록 조회 화면이 아직 없습니다.
-                                onPress={() => showToast('기록 보기는 준비 중이에요.')}
-                                className="h-[32px] justify-center rounded-full border-[1.5px] border-brand bg-surface px-[13px] active:bg-mint-soft"
+                                onPress={() => router.push(`/pregnancies/${item.pregnancy.id}` as Href)}
+                                className="flex-1 flex-row items-center gap-[12px] self-stretch pl-[10px] active:opacity-60"
                             >
-                                <Text className="font-pretendard-bold text-[12px] text-brand-deep">기록 보기</Text>
+                                <Avatar name={motherTitle(item)} />
+                                <View className="flex-1">
+                                    <Text numberOfLines={1} className="font-pretendard-bold text-[14px] text-ink">
+                                        {motherTitle(item)}
+                                    </Text>
+                                    <Text numberOfLines={1} className="mt-[3px] font-pretendard text-[11px] text-muted">
+                                        {[item.name, formatDate(item.approved_at) && `${formatDate(item.approved_at)} 연결`]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </Text>
+                                </View>
+                            </Pressable>
+                            <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={`${motherTitle(item)} 기본 산모로 설정`}
+                                accessibilityState={{ selected: item.pregnancy.id === defaultPregnancyId }}
+                                disabled={item.pregnancy.id === defaultPregnancyId}
+                                onPress={() => void chooseDefault(item)}
+                                className={`h-[32px] justify-center rounded-full border-[1.5px] px-[11px] active:opacity-70 ${item.pregnancy.id === defaultPregnancyId ? 'border-brand-deep bg-brand-deep' : 'border-outline bg-surface'}`}
+                            >
+                                <Text
+                                    className={`font-pretendard-bold text-[12px] ${item.pregnancy.id === defaultPregnancyId ? 'text-white' : 'text-body'}`}
+                                >
+                                    {item.pregnancy.id === defaultPregnancyId ? '★ 기본' : '기본 설정'}
+                                </Text>
                             </Pressable>
                         </View>
                     ))}
@@ -231,7 +254,7 @@ export default function MyPregnanciesView() {
                         <TextInput
                             value={code}
                             onChangeText={(text) => setCode(text.toUpperCase().replace(/[^A-Z0-9-]/g, ''))}
-                            placeholder="예) NST-7K4P-2Q"
+                            placeholder="예) A1B2C3-D4E5F6"
                             placeholderTextColor={colors.placeholder}
                             maxLength={CODE_MAX_LENGTH}
                             autoCapitalize="characters"
