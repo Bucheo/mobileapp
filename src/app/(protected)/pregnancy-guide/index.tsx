@@ -7,6 +7,7 @@ import { layout } from '@/styles/tokens';
 
 export default function PregnancyGuideScreen() {
     const insets = useSafeAreaInsets();
+
     return (
         <View className="flex-1 items-center bg-canvas">
             <View className="w-full flex-1" style={{ maxWidth: layout.maxWidth }}>

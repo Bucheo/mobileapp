@@ -16,8 +16,9 @@ export default function ProductImage({ uri, alt, className, resizeMode = "cover"
     const source = toShopImageSource(uri);
 
     return (
-        <View className={cn("aspect-square overflow-hidden rounded-[22px] bg-[#F5F1EB]", className)}>
-            {source && <Image source={source} accessibilityLabel={alt} contentFit={resizeMode} style={{ width: "100%", height: "100%" }} />}
+        <View className={cn("aspect-square overflow-hidden rounded-[14px] bg-[#F5F1EB]", className)}>
+            {/* 한 번 불러온 사진은 메모리에 두어, 다시 지나갈 때 새로 읽지 않습니다. 움직이는 사진은 목록에서 멈춰 둡니다. */}
+            {source && <Image source={source} accessibilityLabel={alt} contentFit={resizeMode} cachePolicy="memory-disk" autoplay={false} style={{ width: "100%", height: "100%" }} />}
             {children}
         </View>
     );
